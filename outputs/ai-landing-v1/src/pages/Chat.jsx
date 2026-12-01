@@ -260,7 +260,9 @@ export default function Chat() {
       setMessages((prev) => [...prev,
         { role: 'user', content: q.trim() },
         { role: 'assistant', id: 'assess-hint', cards: [], followUp: [],
-          message: `Please reply with a number (${question.options.map(o => o.score).join('/')}), the answer text, or tap an option above.` },
+          message: question.hideScores
+            ? "Please reply with the answer text, or tap an option above. If you're not sure, choose Don't know."
+            : `Please reply with a number (${question.options.map(o => o.score).join('/')}), the answer text, or tap an option above.` },
       ])
       setInput('')
       return

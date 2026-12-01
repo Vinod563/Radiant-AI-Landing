@@ -10,7 +10,7 @@
  * is marked DRAFT below for content review.
  */
 
-import { sectionMeta } from './cxAssessment.js'
+import { sectionMeta, weakestSection } from './cxAssessment.js'
 
 const label = (key) => sectionMeta[key]?.label || key
 const lc = (s = '') => s.charAt(0).toLowerCase() + s.slice(1)
@@ -176,12 +176,8 @@ export const CX_SIXTY_DAY_PLAN = {
  * @returns {{ weakest: string, weakestLabel: string, steps: {title, why}[], sprint: {name, rows} }}
  */
 export function cxSuggestedNextSteps({ sectionAverages = {} } = {}) {
-  let weakest = 'Strategy'
-  let min = Infinity
-  for (const key of ['Strategy', 'Insight', 'Design', 'Culture']) {
-    const s = sectionAverages[key] || 0
-    if (s < min) { min = s; weakest = key }
-  }
+  // Same lowest-dimension rule as the next step (skips "Not enough answers", v2 tie order)
+  const weakest = weakestSection(sectionAverages).key
   return {
     weakest,
     weakestLabel: label(weakest),

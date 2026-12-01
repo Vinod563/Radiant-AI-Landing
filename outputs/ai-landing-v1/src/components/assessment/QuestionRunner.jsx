@@ -94,14 +94,11 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
               return (
                 <button key={opt.score} role="radio" aria-checked={active}
                   onClick={() => { onAnswer(q.id, opt.score); setError(false) }}
-                  className="rd-option w-full text-left flex items-center gap-4 rounded-xl px-5 py-4 transition-all duration-200 min-h-[48px]"
+                  className={`rd-option w-full text-left flex items-center gap-4 rounded-xl px-5 py-4 transition-all duration-200 min-h-[48px] ${opt.dontKnow ? '!mt-5' : ''}`}
                   style={{ '--opt-accent': accent }}
                 >
-                  <span className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-display font-bold leading-none"
-                    style={{ background: active ? accent : c('surface-2'), color: active ? c('on-accent') : c('text-secondary') }}>
-                    {opt.score}
-                  </span>
-                  <span className={`text-base leading-relaxed ${active ? 'text-ink font-medium' : 'text-text-primary'}`}>{opt.label}</span>
+                  <OptionMarker active={active} accent={accent} label={q.hideScores ? null : opt.score} />
+                  <span className={`text-base leading-relaxed ${opt.dontKnow ? 'italic' : ''} ${active ? 'text-ink font-medium' : 'text-text-primary'}`}>{opt.label}</span>
                 </button>
               )
             })}
@@ -113,7 +110,10 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
           {q.context && (
             <div className="flex items-start gap-2.5 mt-6 rounded-xl px-4 py-3 bg-surface border border-line">
               <Info size={14} aria-hidden="true" className="mt-0.5 flex-shrink-0" style={{ color: accent }} />
-              <p className="text-text-secondary text-sm leading-relaxed"><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
+              <div className="text-text-secondary text-sm leading-relaxed">
+                <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
+                {q.sources?.length > 0 && <SourceLine sources={q.sources} className="mt-1.5 text-[13px]" />}
+              </div>
             </div>
           )}
         </motion.div>
@@ -131,5 +131,42 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
         </button>
       </div>
     </div>
+  )
+}
+
+/**
+ * Option marker: the 1–5 score badge, or (when `label` is null, for CX where
+ * scores are hidden from respondents) a plain radio circle.
+ */
+export function OptionMarker({ active, accent, label }) {
+  if (label != null) {
+    return (
+      <span className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-display font-bold leading-none"
+        style={{ background: active ? accent : c('surface-2'), color: active ? c('on-accent') : c('text-secondary') }}>
+        {label}
+      </span>
+    )
+  }
+  return (
+    <span aria-hidden="true" className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
+      style={{ border: `2px solid ${active ? accent : c('border-strong')}` }}>
+      {active && <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent }} />}
+    </span>
+  )
+}
+
+/** "Source: A; B" with each source linked, opened in a new tab. */
+export function SourceLine({ sources, className = '' }) {
+  return (
+    <p className={className}>
+      <span className="font-semibold text-ink">Source: </span>
+      {sources.map((s, i) => (
+        <span key={s.url}>
+          {i > 0 && '; '}
+          <a href={s.url} target="_blank" rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-ink">{s.label}</a>
+        </span>
+      ))}
+    </p>
   )
 }

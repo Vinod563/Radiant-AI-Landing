@@ -85,7 +85,7 @@ function Quadrant({ execPct, stratPct }) {
 function ReportDoc({ profile, answers }) {
   const scored = scoreCx(answers, getCxQuestions(profile.role))
   const { stage, sectionAverages = {} } = scored
-  const findings = buildCxFindings(sectionAverages)
+  const findings = buildCxFindings(sectionAverages, profile.role)
   const nextStep = recommendCxNextStep(sectionAverages)
   const suggested = cxSuggestedNextSteps({ sectionAverages })
   const pos = cxPositioningRead({ sectionAverages, stageIndex: stage.index })

@@ -1387,3 +1387,10 @@ Not corrected in this change: the fix would mean enlarging Prafull, which partly
 - **Files:** deploy/radiant-assessments-deploy-2026-11-12.zip (new); outputs/ai-landing-v1/src/components/shared/SectionNav.jsx, src/pages/Chat.jsx (uncommitted fix)
 - **Verified:** vite build OK; Playwright E2E 122/123 on release build (5 full submissions via Node API → STARTTLS test SMTP sink, recipients/BCC/subjects/PDF checked; axe 0 violations on all assessment screens). Remaining failure = homepage axe findings identical to the Aug 12 build. Homepage text diff vs baseline = hero card, header CTA, CX card copy only.
 - **Status:** ✅ Package ready; open items listed in package README §7.
+
+## 2026-11-25: CX Maturity Assessment v2.0, step 1 (Executive track)
+- **Action:** Applied Beth's v2.0 draft (Nov 17, 2026) to the Executive track and the shared scoring/results mechanics. Practitioner track left on v1 pending step 2.
+- **Files:** outputs/ai-landing-v1/src/data/cxAssessment.js, data/cxReportEditorial.js, components/assessment/{QuestionRunner,AssessmentQuestionCard,AssessmentResults,ScoreBars}.jsx, pages/{CxAssessment,Chat}.jsx, utils/{assessmentProgress.js,cxReportPdf.jsx}
+- **Changes:** 12 exec items + R1 with v2 wording, tips and linked sources; hidden scores + Don't know; v2 scoring (min answers, I3 and all-dimensions caps, strengths/focus rules, tie order); exec strength/gap copy; v2 stage descriptions, cap messages, next steps, Results Check reading, low-confidence and single-respondent notes; progress storage key bumped to v2.
+- **Verification:** `npm run build` passes; Playwright walk of exec track (desktop 1920x1080, mobile 375x667), no page errors. Screenshots: screenshots/{desktop,mobile}/cx-v2-exec-*.png
+- **Status:** Done, awaiting review. Open: results-page comparison content, profile-screen consent/federal routing, practitioner track.

@@ -9,7 +9,7 @@ import { ACCENTS } from '../theme/tokens'
 import ProfileForm from '../components/assessment/ProfileForm'
 import QuestionRunner from '../components/assessment/QuestionRunner'
 import AssessmentResults from '../components/assessment/AssessmentResults'
-import { roles, departments, getCxQuestions, sectionMeta, sampleProfile, sampleAnswers } from '../data/cxAssessment.js'
+import { roles, departments, getCxQuestions, sectionMeta, sampleProfile, sampleAnswers, CX_SCREEN_COPY } from '../data/cxAssessment.js'
 
 const ACCENT = ACCENTS.cx
 
@@ -72,7 +72,7 @@ export default function CxAssessment() {
               onAnswer={(id, score) => setAnswers(prev => ({ ...prev, [id]: score }))}
               onComplete={() => setStep('results')}
               onBackToStart={() => setStep('profile')}
-              scaleHint="1 = least mature · 5 = most mature"
+              scaleHint={CX_SCREEN_COPY.questionHint}
             />
           )}
 

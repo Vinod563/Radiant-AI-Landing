@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { FileText, X } from 'lucide-react'
+import { FileText, X, Info } from 'lucide-react'
 import StageReveal from './StageReveal'
 import ScoreBars from './ScoreBars'
 import { STAGES as AI_STAGES } from './MaturityStaircase'
@@ -15,6 +15,7 @@ import { suggestedNextSteps } from '../../data/reportEditorial.js'
 import {
   getCxQuestions, scoreCx, buildCxFindings, recommendCxNextStep, cxPositioningRead,
   sections as cxSections, departments as cxDepartments, STAGE_LADDER as CX_STAGES, TOTAL_STAGES as CX_TOTAL, CX_POSITION_CLUSTERS,
+  CX_SCREEN_COPY,
 } from '../../data/cxAssessment.js'
 import { cxSuggestedNextSteps, CX_LEADER_CONTENT } from '../../data/cxReportEditorial.js'
 
@@ -80,9 +81,11 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
       }
     }
     const scored = scoreCx(answers, getCxQuestions(profile.role))
+    // Fewer than 9 of 12 answered: no stage, only dimension results (v2 rule 4)
+    if (!scored.stage) return { ...scored, withheld: true }
     return {
       ...scored,
-      findings: buildCxFindings(scored.sectionAverages),
+      findings: buildCxFindings(scored.sectionAverages, profile.role),
       nextStep: recommendCxNextStep(scored.sectionAverages),
       suggested: cxSuggestedNextSteps({ sectionAverages: scored.sectionAverages }),
       positioning: cxPositioningRead({ sectionAverages: scored.sectionAverages, stageIndex: scored.stage.index }),
@@ -90,7 +93,7 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
   }, [isAi, profile, answers])
 
   const assessment = isAi ? 'AI Maturity' : 'CX Maturity'
-  const headline = `Your result: Stage ${result.stage.index}, ${result.stage.name}.`
+  const headline = result.stage ? `Your result: Stage ${result.stage.index}, ${result.stage.name}.` : ''
 
   // ── Report delivery (email-only) ──────────────────────────────────────────
   // The full report is delivered by email as a well-formatted PDF (the vector
@@ -140,6 +143,19 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
     department: profile?.department || '',
   }
 
+  if (result.withheld) {
+    return (
+      <div className="space-y-5">
+        <Heading className="text-text-secondary text-[13px] font-display font-semibold uppercase tracking-wider no-print">
+          CX Maturity Assessment: Your Results
+        </Heading>
+        <CxNote accent={ACCENT}>{CX_SCREEN_COPY.stageWithheldNote}</CxNote>
+        <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} notEnoughLabel={CX_SCREEN_COPY.notEnoughAnswers} />
+        <CxResultNotes result={result} accent={ACCENT} />
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="space-y-5">
@@ -171,10 +187,16 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
                 ? `Most organizations take 6-12 months to move from Stage ${result.stage.index} to Stage ${result.stage.index + 1}.`
                 : "You're at the top of the CX maturity curve: the focus now is sustaining and compounding the advantage."} />}
 
+        {/* CX stage cap (v2 §6): why the stage shown is below the score range */}
+        {!isAi && result.cap && <CxNote accent={ACCENT}>{result.cap.message}</CxNote>}
+
         {/* Card 2: score breakdown */}
         {isAi
           ? <ScoreBars sectionAverages={result.sectionAverages} />
-          : <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} />}
+          : <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} notEnoughLabel={CX_SCREEN_COPY.notEnoughAnswers} />}
+
+        {/* CX: Results Check reading, Don't-know reliability note, single-respondent note */}
+        {!isAi && <CxResultNotes result={result} accent={ACCENT} />}
 
         {/* Card 3: Gartner positioning */}
         {isAi
@@ -263,5 +285,37 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
         )}
       </AnimatePresence>
     </>
+  )
+}
+
+/** A short highlighted note on the CX results screen. */
+function CxNote({ accent, children }) {
+  return (
+    <div className="flex items-start gap-2.5 rounded-xl px-4 py-3 bg-surface border border-line">
+      <Info size={14} aria-hidden="true" className="mt-0.5 flex-shrink-0" style={{ color: accent }} />
+      <p className="text-text-secondary text-sm leading-relaxed">{children}</p>
+    </div>
+  )
+}
+
+/**
+ * CX v2 §5–6: the Results Check reading (shown beside the stage, never part of
+ * the score), the low-confidence note for 3+ Don't know answers, and the
+ * always-shown single-respondent note.
+ */
+function CxResultNotes({ result, accent }) {
+  const rc = result.resultsCheck
+  return (
+    <div className="space-y-3">
+      {rc && (
+        <div className="mag-card p-8 lg:p-10">
+          <span className="kicker mb-3">Results Check</span>
+          <h3 className="font-display font-bold text-ink text-lg mb-2" style={{ color: accent }}>{rc.label}</h3>
+          <p className="text-text-secondary text-base leading-relaxed">{rc.message}</p>
+        </div>
+      )}
+      {result.lowConfidence && <CxNote accent={accent}>{CX_SCREEN_COPY.lowConfidenceNote}</CxNote>}
+      <CxNote accent={accent}>{CX_SCREEN_COPY.singleRespondentNote}</CxNote>
+    </div>
   )
 }

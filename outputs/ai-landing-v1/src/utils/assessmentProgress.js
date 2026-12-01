@@ -7,7 +7,10 @@ import { useState, useEffect } from 'react'
  * screens. Storage can be unavailable (private mode, blocked site data), so
  * every access is guarded and the flow works without it.
  */
-const keyFor = (kind) => `radiant-assessment-progress-${kind}`
+// Bump a kind's version when its question IDs change, so stale progress
+// saved against the old IDs isn't resumed (CX v2 renamed every item).
+const VERSION = { cx: 'v2' }
+const keyFor = (kind) => `radiant-assessment-progress-${kind}${VERSION[kind] ? `-${VERSION[kind]}` : ''}`
 
 function read(kind) {
   try {
