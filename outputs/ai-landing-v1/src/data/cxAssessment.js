@@ -44,6 +44,11 @@ sectionMeta.Results = RESULTS_SECTION
 
 export const CX_ASSESSMENT_VERSION = '2.0'
 
+// Comparison content (the "relative to CX leaders" positioning chart and the
+// Early Movers / Progressing / CX Leaders groups) stays off until a segment has
+// 30 opted-in responses (Beth, Dec 2026). Turn on only with real benchmark data.
+export const CX_BENCHMARKS_ENABLED = false
+
 // ── Question bank ───────────────────────────────────────────────────────────
 // v2.0 (Radiant CX Maturity Assessment v2 draft, Nov 17 2026): Executive track
 // and the items shared by both tracks. Each answer option builds on the one
@@ -487,14 +492,17 @@ export const CX_SCREEN_COPY = {
   questionHint: "Choose the statement closest to how things work today. If you're not sure, choose Don't know.",
   singleRespondentNote: "These results reflect one person's view of the organization. They are most useful as a starting point for conversation with colleagues.",
   lowConfidenceNote: "You answered Don't know to several questions. Results may be less reliable; consider asking a colleague who knows these areas.",
-  // DRAFT: v2 rule 4 asks for "a note" but gives no wording.
-  stageWithheldNote: 'Fewer than 9 of the 12 scored questions were answered, so a stage is not shown. Your results by dimension are below.',
-  notEnoughAnswers: 'Not enough answers',
+  // Fewer than 9 of 12 answered (Beth, Dec 2026). Shown in place of the stage card.
+  stageWithheldTitle: "We can't place you on a stage yet.",
+  stageWithheldBody: (answered, total, needed) =>
+    `You answered ${answered} of ${total} scored questions, and we need at least ${needed} for a reliable result. You can go back and answer the ones you skipped, or review the dimension results we can show you now.`,
+  notEnoughAnswers: 'Not enough answers to score',
   reportRequest: "We'll email a PDF of these results to you. Your answers stay confidential.",
 }
 
 const CAP_MESSAGE = {
-  anticipating: 'Your scores fall in the Anticipating range, but your answer on predictive insight shows friction is still found after the fact. Your stage is shown as Managing until that capability is in place.',
+  // I3 cap (Beth, Dec 2026): works whether the uncapped average landed in Anticipating or Embedded.
+  anticipating: `Your overall scores are higher than the Managing stage. What holds you here is one answer: ${byId.I3.title}. Anticipating and Embedded both depend on seeing friction before customers report it. Until that capability is in place, Managing is the more accurate picture of where you are, and it is also your fastest lever.`,
   embedded: 'Your overall score is in the Embedded range, but at least one dimension is below 4. Your stage is shown as Anticipating until every dimension reaches that level.',
 }
 
@@ -549,6 +557,7 @@ export function scoreCx(answers, questions) {
   const minOverall = Math.max(scoredQs.length - 3, 1) // 9 of 12
   const overall = all.length >= minOverall ? mean(all) : null
   const dontKnowCount = scoredQs.filter(q => answers[q.id] === DONT_KNOW).length
+  // "Don't know" counts as unanswered for the 9-of-12 rule
 
   let stageKey = null
   let rawStageKey = null
@@ -571,6 +580,7 @@ export function scoreCx(answers, questions) {
 
   return {
     sectionAverages, overall, stage, stageKey, rawStageKey, cap,
+    answeredCount: all.length, scoredTotal: scoredQs.length, minForStage: minOverall,
     dontKnowCount, lowConfidence: dontKnowCount >= 3,
     resultsCheck: askedR1 ? resultsCheckReading(answers.R1, stage?.index) : null,
     version: CX_ASSESSMENT_VERSION,
@@ -625,9 +635,10 @@ const FINDINGS_COPY = {
   },
 }
 
-// DRAFT: v2 rule 7 always names the lowest dimension as a focus area, even at
-// 3.5 or higher, but the copy tables only cover scores below 3.5.
-const LOWEST_BUT_STRONG = 'This is your lowest-scoring dimension, though it still scores 3.5 or higher. Raising it is the next step toward a consistent practice across all four dimensions.'
+// Every dimension at 3.5 or higher: v2 rule 7 still names the lowest one as the
+// focus area (Beth, Dec 2026). The next step for that dimension follows as normal.
+const lowestButStrong = (key, score) =>
+  `${key2label(key)} is your lowest score at ${score.toFixed(1)}, and it is still a strength. At this level the focus area is less about fixing a gap and more about where the next gain is. Organizations that move from here treat their lowest dimension as the one to scale, not the one to repair.`
 
 const FINDING_TITLE = { strength: 'Strength', foundational: 'Foundational gap', development: 'Development gap', lowest: 'Lowest-scoring dimension' }
 
@@ -654,12 +665,44 @@ export function buildCxFindings(sectionAverages, role = 'exec') {
 
   const gaps = focus.map(e => {
     const kind = e.score < 2.0 ? 'foundational' : e.score < 3.5 ? 'development' : 'lowest'
-    const body = kind === 'lowest' ? LOWEST_BUT_STRONG : copy[kind][e.key]
+    const body = kind === 'lowest' ? lowestButStrong(e.key, e.score) : copy[kind][e.key]
     return { key: e.key, section: key2label(e.key), kind, title: FINDING_TITLE[kind], body }
   })
 
   // v2 always names a focus area, so the old "solid across the board" fallback is gone.
   return { strengths, gaps, fallback: null }
+}
+
+/**
+ * One reading per dimension, in the fixed order Strategy, Insight, Design,
+ * Culture, for the report's dimension-by-dimension findings. Focus areas reuse
+ * the gap wording from buildCxFindings; every other dimension takes the copy
+ * for its score band (3.5+ strength, 2.0-3.4 development, under 2.0 foundational).
+ * Unscored dimensions (too few answers) come back with scored: false.
+ */
+export function cxDimensionReads(sectionAverages = {}, role = 'exec') {
+  const copy = FINDINGS_COPY[role] || FINDINGS_COPY.exec
+  const { gaps } = buildCxFindings(sectionAverages, role)
+  return sectionOrder.map(key => {
+    const score = sectionAverages[key]
+    const label = key2label(key)
+    if (typeof score !== 'number') return { key, label, scored: false, focus: false, title: CX_SCREEN_COPY.notEnoughAnswers, body: '' }
+    const gap = gaps.find(g => g.key === key)
+    if (gap) return { key, label, score, scored: true, focus: true, kind: gap.kind, title: gap.title, body: gap.body }
+    const kind = score >= 3.5 ? 'strength' : score < 2.0 ? 'foundational' : 'development'
+    return { key, label, score, scored: true, focus: false, kind, title: FINDING_TITLE[kind], body: copy[kind][key] }
+  })
+}
+
+/** Opening line for the dimension-by-dimension findings: names the focus areas, lowest first. */
+export function cxDimensionReadsIntro(reads = []) {
+  const focus = reads.filter(d => d.focus).sort((a, b) => a.score - b.score).map(d => d.label)
+  const others = reads.filter(d => d.scored && !d.focus).length
+  const names = focus.length > 1 ? `${focus.slice(0, -1).join(', ')} and ${focus[focus.length - 1]}` : focus[0]
+  const NUM = { 1: 'one', 2: 'two', 3: 'three' }
+  const lead = `${names} ${focus.length > 1 ? 'are your focus areas' : 'is your focus area'}, where effort will move the overall result most.`
+  const rest = others ? ` The other ${others === 1 ? 'dimension is' : `${NUM[others] || others} dimensions are`} read here for context.` : ''
+  return focus.length ? lead + rest : ''
 }
 
 // ── Next step, keyed to the lowest dimension after the tie rule (v2 §6) ─────

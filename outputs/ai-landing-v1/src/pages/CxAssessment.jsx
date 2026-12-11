@@ -78,7 +78,13 @@ export default function CxAssessment() {
 
           {step === 'results' && profile && (
             <div className="space-y-5">
-              <AssessmentResults kind="cx" profile={profile} answers={answers} />
+              <AssessmentResults kind="cx" profile={profile} answers={answers}
+                onReviewAnswers={() => {
+                  // Reopen at the first question answered "Don't know" (or not answered)
+                  const first = questions.findIndex(q => q.scored !== false && typeof answers[q.id] !== 'number')
+                  setQIndex(Math.max(first, 0))
+                  setStep('questions')
+                }} />
               <div className="flex justify-center pt-2 no-print">
                 <button onClick={reset} className="flex items-center gap-2 text-text-muted hover:text-ink transition-colors text-sm font-display font-semibold">
                   <RotateCcw size={14} /> Retake the assessment

@@ -1,10 +1,10 @@
 import { pdf, Document, Page, Text, View, Image, Link, Svg, Line, Ellipse, Circle } from '@react-pdf/renderer'
 import {
-  getCxQuestions, scoreCx, buildCxFindings, recommendCxNextStep, cxPositioningRead,
-  sections, scoreBarStyle, roles, STAGE_LADDER, TOTAL_STAGES,
+  getCxQuestions, scoreCx, cxDimensionReads, cxDimensionReadsIntro, recommendCxNextStep, cxPositioningRead,
+  sections, scoreBarStyle, roles, STAGE_LADDER, TOTAL_STAGES, CX_BENCHMARKS_ENABLED, CX_SCREEN_COPY,
 } from '../data/cxAssessment.js'
 import {
-  cxRadiantRead, CX_LEADER_CONTENT, cxSuggestedNextSteps, cxTiltSentence, CX_PATH_BODY,
+  cxRadiantRead, CX_EMBEDDED_CONTENT, CX_EMBEDDED_TITLE, cxSuggestedNextSteps, cxTiltSentence, CX_PATH_BODY,
   cxConclusionClosing, cxInOneLine, CX_DIMENSION_DEFINITIONS,
 } from '../data/cxReportEditorial.js'
 import { scoreSpreadSummary, balancedHeadline, topVsLowRead, conclusionComparison } from '../data/reportEditorial.js'
@@ -22,7 +22,6 @@ import { RADIANT_LOGO_DARK } from './radiantLogo.js'
 
 const DIM_ICON = { Strategy: 'scale', Insight: 'magnifying_glass', Design: 'cycle_arrows', Culture: 'person_heart' }
 const roleLabel = (key) => roles.find(r => r.key === key)?.name || 'Executive'
-const NWORD = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four' }
 
 /* ── charts ───────────────────────────────────────────────────────────────── */
 function Ladder({ stageIndex }) {
@@ -85,7 +84,7 @@ function Quadrant({ execPct, stratPct }) {
 function ReportDoc({ profile, answers }) {
   const scored = scoreCx(answers, getCxQuestions(profile.role))
   const { stage, sectionAverages = {} } = scored
-  const findings = buildCxFindings(sectionAverages, profile.role)
+  const dimReads = cxDimensionReads(sectionAverages, profile.role)
   const nextStep = recommendCxNextStep(sectionAverages)
   const suggested = cxSuggestedNextSteps({ sectionAverages })
   const pos = cxPositioningRead({ sectionAverages, stageIndex: stage.index })
@@ -95,47 +94,39 @@ function ReportDoc({ profile, answers }) {
   const fullName = titleCase(profile.fullName || '')
   const companyName = titleCase(profile.companyName || '')
   const who = companyName || (fullName ? `${fullName}'s organization` : 'Your organization')
-  const dims = sections.map(s => ({ key: s.key, label: s.label, v: sectionAverages[s.key] || 0 }))
-  const ranked = [...dims].sort((a, b) => b.v - a.v)
+  const dims = sections.map(s => ({ key: s.key, label: s.label, v: sectionAverages[s.key] || 0, scored: typeof sectionAverages[s.key] === 'number' }))
+  // Dimensions without enough answers (null) are left out of the ranking
+  const ranked = dims.filter(d => d.scored).sort((a, b) => b.v - a.v)
   const topDim = ranked[0], lowDim = ranked[ranked.length - 1]
   const minV = lowDim.v, maxV = topDim.v
   const balanced = (maxV - minV) <= 0.8
   const finalStage = stage.index >= TOTAL_STAGES
   const nextStageIdx = Math.min(stage.index + 1, TOTAL_STAGES)
-  const bandPhrase = pos.group === 'leaders' ? 'in or near the CX Leaders group' : `in the ${pos.groupLabel} group`
+  // Comparison groups (Early Movers / Progressing / CX Leaders) only with benchmark data
+  const bench = CX_BENCHMARKS_ENABLED
+  const bandPhrase = !bench ? '' : pos.group === 'leaders' ? ', in or near the CX Leaders group' : `, in the ${pos.groupLabel} group`
   const firstStep = suggested.steps[0]?.title
 
   const metaBits = [profile.sector, profile.orgSize ? `${profile.orgSize} employees` : null, profile.department,
     profile.role ? `${roleLabel(profile.role)} Track` : null].filter(Boolean).join('  ·  ')
   const preparedFor = [fullName, companyName].filter(Boolean).join('  ·  ')
 
-  const leaders = CX_LEADER_CONTENT[stage.index] || CX_LEADER_CONTENT[TOTAL_STAGES]
-  const strengths = findings.strengths || []
-  const gaps = findings.gaps || []
-  const considerations = gaps.length
-    ? gaps.slice(0, 2).map(g => ({ title: `${g.section}: ${g.title}`, body: g.body }))
-    : [{ title: 'Insight volume without conversion', body: 'As listening expands, unactioned feedback accumulates its own cost. Customers who report an issue twice and see nothing change disengage faster than customers who were never asked. Collection outpacing response is a liability, not a neutral state.' }]
-  const consIntro = strengths.length
-    ? `A rigorous diagnostic pairs every strength with a corresponding risk. ${considerations.length === 1
-      ? `One consideration is particularly relevant for organizations at Stage ${stage.index} and is worth tracking deliberately:`
-      : `${NWORD[considerations.length] || considerations.length} considerations are typical for organizations at Stage ${stage.index} and worth tracking deliberately:`}`
-    : (considerations.length === 1
-      ? 'One priority area requires focused attention.'
-      : `The assessment identifies the following ${(NWORD[considerations.length] || considerations.length).toLowerCase()} priority areas for focused attention:`)
-  const leadingHeading = strengths.length > 1 ? 'Strengths' : strengths.length === 1 ? 'Strength' : 'Leading area'
+  const leaders = CX_EMBEDDED_CONTENT[stage.index] || CX_EMBEDDED_CONTENT[TOTAL_STAGES]
+  const readsIntro = cxDimensionReadsIntro(dimReads)
   const stepList = suggested.steps.map((s, i) => `${i + 1}) ${lc(s.title)}`).join(', ')
 
   const toc = [
-    ['01', 'Executive Summary & Recommendations', 'exec'],
-    ['02', 'About This Assessment & Scores by Dimension', 'about'],
-    ['03', 'Competitive Positioning', 'positioning'],
-    ['04', 'What We See', 'see'],
-    ['05', "Your Recommended Next Step & Radiant's Read", 'next'],
-    ['06', 'What CX Leaders Do', 'leaders'],
-    ['07', 'Your Next Move & Assessment Methodology', 'move'],
-    ['08', 'Conclusion', 'conclusion'],
-    ['09', 'Get in Touch', 'touch'],
-  ]
+    ['Executive Summary & Recommendations', 'exec'],
+    ['About This Assessment & Scores by Dimension', 'about'],
+    bench && ['Competitive Positioning', 'positioning'],
+    ['What We See', 'see'],
+    ["Your Recommended Next Step & Radiant's Read", 'next'],
+    ['What Embedded Organizations Do', 'leaders'],
+    ['Your Next Move & Assessment Methodology', 'move'],
+    ['Conclusion', 'conclusion'],
+    ['Get in Touch', 'touch'],
+  ].filter(Boolean).map(([title, id], i) => [String(i + 1).padStart(2, '0'), title, id])
+  const num = (id) => toc.find(t => t[2] === id)?.[0]
 
   return (
     <Document>
@@ -181,13 +172,13 @@ function ReportDoc({ profile, answers }) {
 
         {/* 01 EXECUTIVE SUMMARY */}
         <Section id="exec" first minRoom={140}>
-          <NumberedTitle num="01">Executive Summary & Recommendations</NumberedTitle>
+          <NumberedTitle num={num('exec')}>Executive Summary & Recommendations</NumberedTitle>
           <Callout label="Bottom Line"
-            body={`${who} scores as Stage ${stage.index}, ${stage.name}, ${bandPhrase} (Execution Readiness ${pos.execPct}/100, Strategic Maturity ${pos.stratPct}/100). ${cxTiltSentence(pos)} The single highest-leverage next step is to ${lc(firstStep || 'run a focused readiness review')}, because ${lowDim.label} is the dimension most likely to gate progress${finalStage ? ' from here' : ` toward Stage ${nextStageIdx}`}.`} />
+            body={`${who} scores as Stage ${stage.index}, ${stage.name}${bandPhrase}${bench ? ` (Execution Readiness ${pos.execPct}/100, Strategic Maturity ${pos.stratPct}/100)` : ''}. ${cxTiltSentence(pos)} The single highest-leverage next step is to ${lc(firstStep || 'run a focused readiness review')}, because ${lowDim.label} is the dimension most likely to gate progress${finalStage ? ' from here' : ` toward Stage ${nextStageIdx}`}.`} />
           <SubHead>Key takeaways</SubHead>
           <NumberCard n={1} title={balanced ? balancedHeadline(minV, maxV) : 'A profile with clear leaders and laggards'}
             body={balanced
-              ? scoreSpreadSummary(dims)
+              ? scoreSpreadSummary(ranked)
               : `${topDim.label} leads at ${maxV.toFixed(1)} while ${lowDim.label} trails at ${minV.toFixed(1)} of 5. The spread is where focused effort pays off fastest.`} />
           <NumberCard n={2} title={`${topDim.label} leads, ${lowDim.label} is the priority`}
             body={topVsLowRead({ topLabel: topDim.label, topScore: maxV, lowLabel: lowDim.label, lowScore: minV })} />
@@ -200,7 +191,7 @@ function ReportDoc({ profile, answers }) {
 
         {/* 02 ABOUT + SCORES */}
         <Section id="about" minRoom={130}>
-          <NumberedTitle num="02">About This Assessment</NumberedTitle>
+          <NumberedTitle num={num('about')}>About This Assessment</NumberedTitle>
           <P>This executive briefing presents the findings, scores, and recommendation from your CX Maturity Assessment responses, with supporting exhibits matched to the web assessment and a methodology section.</P>
           <View style={st.infoRow}>
             {[
@@ -223,49 +214,56 @@ function ReportDoc({ profile, answers }) {
                 <View style={st.barRow}>
                   <Icon name={DIM_ICON[d.key]} style={st.barIcon} />
                   <Text style={st.barLabel}>{clean(d.label)}</Text>
-                  <Text style={st.barVal}>{`${d.v ? d.v.toFixed(1) : '--'} / 5   ·   ${scoreBarStyle(d.v).label}`}</Text>
+                  <Text style={st.barVal}>{d.scored ? `${d.v.toFixed(1)} / 5   ·   ${scoreBarStyle(d.v).label}` : CX_SCREEN_COPY.notEnoughAnswers}</Text>
                 </View>
-                <View style={st.barTrack}><View style={[st.barFill, { width: `${Math.max(4, (d.v / 5) * 100)}%` }]} /></View>
+                <View style={st.barTrack}><View style={[st.barFill, { width: d.scored ? `${Math.max(4, (d.v / 5) * 100)}%` : 0 }]} /></View>
               </View>
             ))}
             <Text style={[st.exhibit, { marginTop: 4 }]}>EXHIBIT 2, DIMENSION SCORECARD</Text>
           </View>
         </Section>
 
-        {/* 03 COMPETITIVE POSITIONING */}
-        <Section id="positioning" keepTogether>
-          <NumberedTitle num="03">Where you sit relative to CX Leaders</NumberedTitle>
+        {/* COMPETITIVE POSITIONING: only once benchmark data exists */}
+        {bench && <Section id="positioning" keepTogether>
+          <NumberedTitle num={num('positioning')}>Where you sit relative to CX Leaders</NumberedTitle>
           <P style={{ fontSize: 10 }}>{`Reading the shape: Strategic Maturity scores ${pos.stratPct}/100 and Execution Readiness ${pos.execPct}/100. ${topDim.label} leads at ${maxV.toFixed(1)}, while ${lowDim.label} at ${minV.toFixed(1)} is the lever most likely to gate further gains.`}</P>
           <Quadrant execPct={pos.execPct} stratPct={pos.stratPct} />
           <Text style={st.exhibit}>EXHIBIT 3, EXECUTION READINESS VERSUS STRATEGIC MATURITY</Text>
-        </Section>
+        </Section>}
 
         {/* 04 WHAT WE SEE */}
         <Section id="see" minRoom={130}>
           <View wrap={false}>
-          <NumberedTitle num="04">What We See</NumberedTitle>
-          <View style={st.statRow}>
+          <NumberedTitle num={num('see')}>What We See</NumberedTitle>
+          {bench && <View style={st.statRow}>
             <View style={st.statCard}><View style={st.statTextWrap}><T style={st.statK}>EXECUTION READINESS</T><T style={st.statV}>{`${pos.execPct} / 100`}</T></View><Icon name="gear" style={st.statIcon} /></View>
             <View style={st.statCard}><View style={st.statTextWrap}><T style={st.statK}>STRATEGIC MATURITY</T><T style={st.statV}>{`${pos.stratPct} / 100`}</T></View><Icon name="bar_chart" style={st.statIcon} /></View>
-          </View>
-          <View style={{ marginTop: SP.md }}>
+          </View>}
+          {bench && <View style={{ marginTop: SP.md }}>
             <Callout label={`${pos.groupLabel} · ${pos.stageRange}`} body={pos.meansText} />
+          </View>}
           </View>
-          </View>
-          <TitleBlock eyebrow="Findings" mb={SP.md}>{leadingHeading}</TitleBlock>
-          {strengths.length
-            ? strengths.map((f, i) => (<View key={i}><SubHead first={i === 0}>{`${f.section}: ${f.title}`}</SubHead><P>{f.body}</P></View>))
-            : (<View><SubHead first>{`${topDim.label}: your leading dimension`}</SubHead><P>{`At ${maxV.toFixed(1)} out of 5, ${topDim.label} is your highest-scoring dimension and provides the strongest current base for the roadmap.`}</P></View>)}
-          <View style={st.sectionRule} />
-          <SubHead first>Considerations to watch</SubHead>
-          <P>{consIntro}</P>
-          {considerations.map((c, i) => <NumberCard key={i} icon={pickIcon(c.title)} title={c.title} body={c.body} />)}
+          <TitleBlock eyebrow="Findings" mb={SP.md}>Dimension by dimension</TitleBlock>
+          {readsIntro ? <P>{readsIntro}</P> : null}
+          {dimReads.map((d, i) => (
+            <View key={d.key} wrap={false}>
+              {i > 0 && <View style={st.sectionRule} />}
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <Icon name={DIM_ICON[d.key]} style={st.barIcon} />
+                <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 11.5, color: C.ink, flex: 1 }}>{clean(d.label)}</T>
+                <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 9.5, color: d.focus ? C.coral : C.muted }}>
+                  {d.scored ? `${d.score.toFixed(1)} / 5   ·   ${d.title}${d.focus ? '   ·   Focus area' : ''}` : d.title}
+                </T>
+              </View>
+              <P>{d.scored ? d.body : 'Too few of this dimension\'s questions were answered to give a reading. Answering at least two of its three questions on a retake will add it.'}</P>
+            </View>
+          ))}
         </Section>
 
         {/* 05 NEXT STEP + RADIANT'S READ */}
         <Section id="next" minRoom={120}>
           <View wrap={false}>
-            <NumberedTitle num="05">Your Recommended Next Step</NumberedTitle>
+            <NumberedTitle num={num('next')}>Your Recommended Next Step</NumberedTitle>
             <Callout label={`Priority: ${nextStep.section}`} accent={C.coral} tint="#fbefeb" labelColor={C.coral} body={nextStep.text} />
           </View>
           <TableBlock title={`Illustrative 60-day breakdown: the ${suggested.sprint.name}`}
@@ -277,21 +275,20 @@ function ReportDoc({ profile, answers }) {
           </View>
         </Section>
 
-        {/* 06 WHAT CX LEADERS DO */}
+        {/* WHAT EMBEDDED ORGANIZATIONS DO (top stage, no benchmark) */}
         <Section id="leaders" minRoom={140}>
           <View wrap={false}>
-            <NumberedTitle num="06">What CX Leaders Do</NumberedTitle>
+            <NumberedTitle num={num('leaders')}>{CX_EMBEDDED_TITLE}</NumberedTitle>
             <T style={[st.h3, { marginBottom: SP.sm }]}>{leaders.heading}</T>
             <P>{leaders.context}</P>
           </View>
-          {leaders.benchmark ? <Callout label={leaders.benchmark.label} body={leaders.benchmark.body} /> : null}
           {leaders.actions.map((a, i) => <NumberCard key={i} icon={pickIcon(a.title)} title={a.title} body={a.body} />)}
         </Section>
 
         {/* 07 NEXT MOVE + METHODOLOGY */}
         <Section id="move" minRoom={150}>
           <View wrap={false}>
-          <NumberedTitle num="07">Your Next Move</NumberedTitle>
+          <NumberedTitle num={num('move')}>Your Next Move</NumberedTitle>
           <View style={st.cta}>
             <T style={st.ctaBig}>{finalStage ? 'Sustaining an embedded CX operating model?' : `Ready to move to Stage ${nextStageIdx}?`}</T>
             <T style={[st.ctaUrl, { lineHeight: 1.5, marginTop: 4 }]}>Radiant Digital has helped organizations across the public and private sectors mature how they understand and serve their customers. A 30-minute conversation is enough to map exactly where to start.</T>
@@ -301,7 +298,9 @@ function ReportDoc({ profile, answers }) {
           </View>
           <View style={{ marginTop: SP.xl }}>
             <TitleBlock eyebrow="Methodology">Assessment Methodology</TitleBlock>
-            <P>The assessment scores four dimensions on a 5-point scale, then rolls them into two composite indices, Execution Readiness and Strategic Maturity, which place the organization on the five-stage maturity ladder shown on the cover. Strategic Maturity averages Strategy & Leadership and Insight & Understanding; Execution Readiness averages Design & Delivery and Culture & Accountability, each expressed out of 100.</P>
+            <P>{bench
+              ? 'The assessment scores four dimensions on a 5-point scale, then rolls them into two composite indices, Execution Readiness and Strategic Maturity, which place the organization on the five-stage maturity ladder shown on the cover. Strategic Maturity averages Strategy & Leadership and Insight & Understanding; Execution Readiness averages Design & Delivery and Culture & Accountability, each expressed out of 100.'
+              : 'The assessment scores four dimensions on a 5-point scale and places the organization on the five-stage maturity ladder shown on the cover.'}</P>
             <P>Results are directional. They reflect what your responses report, and they are not an audit, an external benchmark, or a comparison against verified data from other organizations. Because each role track answers a different question set, scores are best compared within the same track over time.</P>
             <TableBlock title="Scoring dimensions"
               cols={[{ header: 'Dimension', width: 170 }, { header: 'What it measures', flex: 1 }]}
@@ -319,9 +318,11 @@ function ReportDoc({ profile, answers }) {
 
         {/* 08 CONCLUSION */}
         <Section id="conclusion" minRoom={140}>
-          <NumberedTitle num="08">Conclusion</NumberedTitle>
-          <Callout label="In One Line" body={cxInOneLine({ stageIndex: stage.index, groupLabel: pos.groupLabel, lowKey: lowDim.key, firstStep })} />
-          <P>{`${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}, ${bandPhrase}. Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100, and the dimension scores range from ${minV.toFixed(1)} to ${maxV.toFixed(1)} of 5.`}</P>
+          <NumberedTitle num={num('conclusion')}>Conclusion</NumberedTitle>
+          <Callout label="In One Line" body={cxInOneLine({ stageIndex: stage.index, groupLabel: bench ? pos.groupLabel : null, lowKey: lowDim.key, firstStep })} />
+          <P>{bench
+            ? `${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}${bandPhrase}. Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100, and the dimension scores range from ${minV.toFixed(1)} to ${maxV.toFixed(1)} of 5.`
+            : `${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}. The dimension scores range from ${minV.toFixed(1)} to ${maxV.toFixed(1)} of 5.`}</P>
           <P>{conclusionComparison({ topLabel: topDim.label, topScore: maxV, lowLabel: lowDim.label, lowScore: minV })}</P>
           <P>{`The recommended sequence follows directly: ${stepList}. Executed in order along Radiant Digital's Assess, Train, Adopt, Scale, and Sustain model, these moves convert today's position into durable, compounding advantage.`}</P>
           <P>{cxConclusionClosing({ stageIndex: stage.index, lowKey: lowDim.key, lowScore: minV })}</P>
@@ -331,7 +332,7 @@ function ReportDoc({ profile, answers }) {
         {/* Production note (spec §8): replace this card with the named CX assessment
             owner(s), photo, title, and direct email before launch. */}
         <Section id="touch" keepTogether>
-          <NumberedTitle num="09">Get in Touch</NumberedTitle>
+          <NumberedTitle num={num('touch')}>Get in Touch</NumberedTitle>
           <P>Speak directly with the Radiant Digital team behind this assessment. They can map exactly where to start and what the next stage looks like for your organization.</P>
           <View wrap={false} style={{ alignSelf: 'center', width: 280, borderWidth: 1, borderColor: C.hair, borderRadius: 10, paddingVertical: 20, paddingHorizontal: 22, alignItems: 'center' }}>
             <T style={st.personName}>Radiant Digital CX Practice</T>

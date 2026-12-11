@@ -21,9 +21,9 @@ export default function ScoreBars({ sectionAverages, sections = aiSections, notE
           const color = tone(rawColor)
           const pct = (score / 5) * 100
           return (
-            <div key={s.key}>
+            <div key={s.key} className={insufficient ? 'opacity-60' : undefined}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-ink font-display font-semibold text-sm">{s.label}</span>
+                <span className={`font-display font-semibold text-sm ${insufficient ? 'text-text-muted' : 'text-ink'}`}>{s.label}</span>
                 {insufficient
                   ? <span className="text-xs font-semibold text-text-muted">{notEnoughLabel}</span>
                   : <span className="text-xs font-semibold" style={{ color }}>

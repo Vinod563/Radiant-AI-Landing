@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { FileText, X, Info } from 'lucide-react'
+import { FileText, X, Info, ArrowLeft } from 'lucide-react'
 import StageReveal from './StageReveal'
 import ScoreBars from './ScoreBars'
 import { STAGES as AI_STAGES } from './MaturityStaircase'
@@ -15,9 +15,9 @@ import { suggestedNextSteps } from '../../data/reportEditorial.js'
 import {
   getCxQuestions, scoreCx, buildCxFindings, recommendCxNextStep, cxPositioningRead,
   sections as cxSections, departments as cxDepartments, STAGE_LADDER as CX_STAGES, TOTAL_STAGES as CX_TOTAL, CX_POSITION_CLUSTERS,
-  CX_SCREEN_COPY,
+  CX_SCREEN_COPY, CX_BENCHMARKS_ENABLED,
 } from '../../data/cxAssessment.js'
-import { cxSuggestedNextSteps, CX_LEADER_CONTENT } from '../../data/cxReportEditorial.js'
+import { cxSuggestedNextSteps, CX_EMBEDDED_CONTENT, CX_EMBEDDED_TITLE } from '../../data/cxReportEditorial.js'
 
 // Lead-form copy per assessment (the CX list mirrors the AI one).
 const LEAD_BULLETS = {
@@ -31,7 +31,6 @@ const LEAD_BULLETS = {
     'Full findings: your strengths and gaps across all four CX dimensions',
     'Radiant Digital\'s strategic read, editorial perspective on your stage',
     'One prioritized next step, with a 60-day sprint plan',
-    'Competitive positioning vs. CX leaders',
   ],
 }
 
@@ -39,8 +38,9 @@ const LEAD_BULLETS = {
  * AssessmentResults: shared results component for both AI Maturity and CX Maturity.
  *
  * FREE preview (visible to all):
- *   Both: StageReveal (with inline stage staircase) → ScoreBars → GartnerPositioningView → WhatAILeadersDo → gate
- *   (CX passes its own stages, dimensions, positioning read, and leader content)
+ *   AI: StageReveal (with inline stage staircase) → ScoreBars → GartnerPositioningView → WhatAILeadersDo → gate
+ *   CX: StageReveal → cap note → ScoreBars → Results Check + notes → "What Embedded organizations do" → gate.
+ *       The positioning chart is off until benchmark data exists (CX_BENCHMARKS_ENABLED).
  *
  * GATED (unlocked after lead form):
  *   - PDF generated client-side and downloaded immediately (primary, guaranteed delivery,
@@ -52,9 +52,10 @@ const LEAD_BULLETS = {
  *     *can* attach files.
  *   - "View report online" still opens the richer in-app HTMLReportViewer modal as a bonus.
  *
- * Props: kind ('ai'|'cx'), profile, answers
+ * Props: kind ('ai'|'cx'), profile, answers,
+ *        onReviewAnswers (CX, optional): go back to the questions when no stage can be shown
  */
-export default function AssessmentResults({ kind, profile, answers, headingAs: Heading = 'h1' }) {
+export default function AssessmentResults({ kind, profile, answers, headingAs: Heading = 'h1', onReviewAnswers }) {
   const isAi = kind === 'ai'
   const ACCENT = isAi ? ACCENTS.ai : ACCENTS.cx
 
@@ -144,12 +145,27 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
   }
 
   if (result.withheld) {
+    const SubHeading = Heading === 'h1' ? 'h2' : 'h3'
     return (
       <div className="space-y-5">
         <Heading className="text-text-secondary text-[13px] font-display font-semibold uppercase tracking-wider no-print">
           CX Maturity Assessment: Your Results
         </Heading>
-        <CxNote accent={ACCENT}>{CX_SCREEN_COPY.stageWithheldNote}</CxNote>
+        {/* In place of the stage card (fewer than 9 of 12 answered) */}
+        <div className="mag-card p-8 lg:p-10">
+          <span className="kicker mb-3">Your CX Maturity</span>
+          <SubHeading className="font-display font-bold text-ink text-xl lg:text-2xl mb-3">{CX_SCREEN_COPY.stageWithheldTitle}</SubHeading>
+          <p className="text-text-secondary text-base leading-relaxed">
+            {CX_SCREEN_COPY.stageWithheldBody(result.answeredCount, result.scoredTotal, result.minForStage)}
+          </p>
+          {onReviewAnswers && (
+            <button type="button" onClick={onReviewAnswers}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-display font-semibold transition-colors no-print"
+              style={{ background: alpha(ACCENT, 10), border: `1px solid ${alpha(ACCENT, 45)}`, color: ACCENT }}>
+              <ArrowLeft size={15} aria-hidden="true" /> Go back to the questions
+            </button>
+          )}
+        </div>
         <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} notEnoughLabel={CX_SCREEN_COPY.notEnoughAnswers} />
         <CxResultNotes result={result} accent={ACCENT} />
       </div>
@@ -184,7 +200,7 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
           ? <StageReveal stage={result.stage} accent={ACCENT} stages={AI_STAGES} />
           : <StageReveal stage={result.stage} accent={ACCENT} stages={CX_STAGES} kicker="Your CX Maturity"
               note={result.stage.index < CX_TOTAL
-                ? `Most organizations take 6-12 months to move from Stage ${result.stage.index} to Stage ${result.stage.index + 1}.`
+                ? '' // no time-to-next-stage claim without benchmark data (Beth, Dec 2026)
                 : "You're at the top of the CX maturity curve: the focus now is sustaining and compounding the advantage."} />}
 
         {/* CX stage cap (v2 §6): why the stage shown is below the score range */}
@@ -198,7 +214,7 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
         {/* CX: Results Check reading, Don't-know reliability note, single-respondent note */}
         {!isAi && <CxResultNotes result={result} accent={ACCENT} />}
 
-        {/* Card 3: Gartner positioning */}
+        {/* Card 3: Gartner positioning (CX: only once benchmark data exists) */}
         {isAi
           ? <GartnerPositioningView
               sectionAverages={result.sectionAverages}
@@ -206,7 +222,7 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
               companyName={profile?.companyName || 'Your Organization'}
               accent={ACCENT}
             />
-          : <GartnerPositioningView
+          : CX_BENCHMARKS_ENABLED && <GartnerPositioningView
               sectionAverages={result.sectionAverages}
               stageIndex={result.stage.index}
               companyName={profile?.companyName || 'Your Organization'}
@@ -216,11 +232,12 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
               subtitle="Where your organization sits relative to CX leaders and the broader market."
             />}
 
-        {/* Card 4: What leaders at the next stage do */}
+        {/* Card 4: AI: what leaders at the next stage do. CX: what the top stage looks like, no benchmark */}
         {isAi
           ? <WhatAILeadersDo currentIndex={result.stage.index} accent={ACCENT} />
           : <WhatAILeadersDo currentIndex={result.stage.index} accent={ACCENT}
-              content={CX_LEADER_CONTENT} kicker="What CX Leaders Do" maxStage={CX_TOTAL} />}
+              content={CX_EMBEDDED_CONTENT} kicker={CX_EMBEDDED_TITLE} maxStage={CX_TOTAL}
+              badge={`Stage ${CX_TOTAL} · ${CX_STAGES[CX_TOTAL - 1].name}`} />}
 
         {/* ── LOCKED FULL REPORT (blurred → modal form → unlocked) ──────── */}
         <div ref={gateRef} className="scroll-mt-24">

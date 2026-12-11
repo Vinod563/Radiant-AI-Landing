@@ -27,10 +27,11 @@
 import { positioningRead, suggestedNextSteps, conclusionComparison } from '../data/reportEditorial.js'
 import { LEADER_CONTENT } from '../components/assessment/WhatAILeadersDo.jsx'
 import {
-  sections as cxSections, cxPositioningRead, recommendCxNextStep, TOTAL_STAGES,
+  sections as cxSections, cxPositioningRead, recommendCxNextStep, cxDimensionReads, cxDimensionReadsIntro, TOTAL_STAGES,
+  CX_BENCHMARKS_ENABLED, CX_SCREEN_COPY,
 } from '../data/cxAssessment.js'
 import {
-  cxSuggestedNextSteps, cxRadiantRead, CX_LEADER_CONTENT, cxConclusionClosing,
+  cxSuggestedNextSteps, cxRadiantRead, CX_EMBEDDED_CONTENT, CX_EMBEDDED_TITLE, cxConclusionClosing,
 } from '../data/cxReportEditorial.js'
 
 const FONT = "Arial, Helvetica, sans-serif"
@@ -322,7 +323,7 @@ function buildAiEmailHtml(profile, result) {
 function buildCxEmailHtml(profile, result) {
   if (!result?.stage) return wrapDocument({ title: 'CX Maturity Assessment', bodyHtml: '<tr><td style="padding:32px;">Report data unavailable.</td></tr>' })
 
-  const { stage, sectionAverages = {}, findings = {} } = result
+  const { stage, sectionAverages = {} } = result
   const pos = result.positioning || cxPositioningRead({ sectionAverages, stageIndex: stage.index })
   const suggested = result.suggested || cxSuggestedNextSteps({ sectionAverages })
   const nextStep = result.nextStep || recommendCxNextStep(sectionAverages)
@@ -332,6 +333,17 @@ function buildCxEmailHtml(profile, result) {
 
   const scoreRows = cxSections.map(s => {
     const v = sectionAverages[s.key] || 0
+    if (typeof sectionAverages[s.key] !== 'number') {
+      // Fewer than 2 of 3 answered: greyed out, no score
+      return `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
+      <tr>
+        <td style="font-family:${FONT};font-weight:bold;font-size:13px;color:${MUTED};">${s.label.replace('&', '&amp;')}</td>
+        <td align="right" style="font-family:${FONT};font-size:12px;font-weight:bold;color:${MUTED};">${CX_SCREEN_COPY.notEnoughAnswers}</td>
+      </tr>
+      <tr><td colspan="2" style="padding-top:6px;">${bar(0, MUTED)}</td></tr>
+    </table>`
+    }
     return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
       <tr>
@@ -342,21 +354,28 @@ function buildCxEmailHtml(profile, result) {
     </table>`
   }).join('')
 
-  const finding = (f, mark) => `
-    <div style="margin-bottom:12px;">
-      <div style="font-family:${FONT};font-size:10px;font-weight:bold;letter-spacing:0.5px;text-transform:uppercase;color:${MUTED};">${f.section}</div>
-      <div style="font-family:${FONT};font-weight:bold;font-size:13px;color:${INK};margin:2px 0;">${mark} ${f.title}</div>
-      <div style="font-family:${FONT};font-size:12px;color:${BODY};line-height:1.6;">${f.body}</div>
-    </div>`
-  const strengths = (findings.strengths || []).map(f => finding(f, '&#10003;')).join('')
-  const gaps = (findings.gaps || []).map(f => finding(f, '&#9888;')).join('')
-  const fallback = findings.fallback ? finding({ section: 'All dimensions', ...findings.fallback }, '&#10003;') : ''
+  // One paragraph per dimension, same reads as the PDF's "What We See"
+  const dimReads = cxDimensionReads(sectionAverages, profile?.role)
+  const dimHtml = dimReads.map((d, i) => `
+    <div style="padding:${i ? '14px' : '0'} 0 14px;${i ? `border-top:1px solid ${HAIR};` : ''}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td style="font-family:${FONT};font-weight:bold;font-size:13px;color:${INK};">${d.label.replace('&', '&amp;')}</td>
+          <td align="right" style="font-family:${FONT};font-size:11px;font-weight:bold;color:${d.focus ? '#C2410C' : MUTED};">${d.scored ? `${d.score.toFixed(1)} / 5 &middot; ${d.title}${d.focus ? ' &middot; Focus area' : ''}` : d.title}</td>
+        </tr>
+      </table>
+      <div style="font-family:${FONT};font-size:12px;color:${BODY};line-height:1.6;margin-top:4px;">${d.scored ? d.body : "Too few of this dimension's questions were answered to give a reading. Answering at least two of its three questions on a retake will add it."}</div>
+    </div>`).join('')
 
-  const leaders = CX_LEADER_CONTENT[stage.index] || CX_LEADER_CONTENT[TOTAL_STAGES]
-  const ranked = cxSections.map(s => ({ label: s.label, v: sectionAverages[s.key] || 0 })).sort((a, b) => b.v - a.v)
+  const leaders = CX_EMBEDDED_CONTENT[stage.index] || CX_EMBEDDED_CONTENT[TOTAL_STAGES]
+  // Dimensions without enough answers (null) are left out of the ranking
+  const ranked = cxSections.filter(s => typeof sectionAverages[s.key] === 'number')
+    .map(s => ({ label: s.label, v: sectionAverages[s.key] })).sort((a, b) => b.v - a.v)
   const topC = ranked[0], lowC = ranked[ranked.length - 1]
   const who = profile?.companyName || (profile?.fullName ? `${profile.fullName}'s organization` : 'Your organization')
-  const bandPhrase = pos.group === 'leaders' ? 'in or near the CX Leaders group' : `in the ${pos.groupLabel} group`
+  // Comparison groups only once benchmark data exists
+  const bench = CX_BENCHMARKS_ENABLED
+  const bandPhrase = !bench ? '' : pos.group === 'leaders' ? ', in or near the CX Leaders group' : `, in the ${pos.groupLabel} group`
   const finalStage = stage.index >= TOTAL_STAGES
   const stepList = suggested.steps.map((s, i) => `${i + 1}) ${s.title.charAt(0).toLowerCase() + s.title.slice(1)}`).join(', ')
 
@@ -372,7 +391,7 @@ function buildCxEmailHtml(profile, result) {
       innerHtml: `${pipStrip(stage.index, TOTAL_STAGES, '#91C46B')}<div style="font-family:${FONT};font-size:13px;color:${BODY};line-height:1.7;">${stage.description || ''}</div>`,
     }),
     sectionRow({ kicker: 'Scores by Dimension', title: 'How You Scored', innerHtml: scoreRows, alt: true }),
-    sectionRow({
+    bench && sectionRow({
       kicker: 'Competitive Positioning', title: 'Where You Sit Relative to CX Leaders',
       innerHtml: `
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:12px;">
@@ -388,7 +407,7 @@ function buildCxEmailHtml(profile, result) {
         <div style="font-family:${FONT};font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;color:#5a8a32;margin-bottom:6px;">${pos.groupLabel} &middot; ${pos.stageRange}</div>
         <div style="font-family:${FONT};font-size:13px;color:${BODY};line-height:1.7;">${pos.meansText}</div>`,
     }),
-    sectionRow({ kicker: 'What We See', title: 'Your Strengths &amp; Gaps', innerHtml: `${strengths}${gaps}${fallback}` }),
+    sectionRow({ kicker: 'What We See', title: 'Dimension by Dimension', innerHtml: (cxDimensionReadsIntro(dimReads) ? pgraph(cxDimensionReadsIntro(dimReads)) : '') + dimHtml }),
     (() => {
       const stepsHtml = suggested.steps.map((s, i) => `
         <div style="background:${DARK};border-radius:10px;padding:16px 18px;border-left:3px solid #91C46B;margin-bottom:10px;">
@@ -423,20 +442,19 @@ function buildCxEmailHtml(profile, result) {
           <div style="font-family:${FONT};font-size:12px;color:${BODY};line-height:1.6;">${a.body}</div>
         </div>`).join('')
       return sectionRow({
-        kicker: 'What CX Leaders Do', title: leaders.heading, alt: true,
+        kicker: CX_EMBEDDED_TITLE, title: leaders.heading, alt: true,
         innerHtml: `
           ${pgraph(leaders.context)}
-          ${leaders.benchmark ? `<div style="font-family:${FONT};font-size:12px;color:#33422a;line-height:1.6;background:#f0f7ea;border:1px solid #cfe6b8;border-radius:8px;padding:12px 14px;margin-bottom:14px;"><b>${leaders.benchmark.label}.</b> ${leaders.benchmark.body}</div>` : ''}
           ${acts}`,
       })
     })(),
     sectionRow({
       kicker: 'Conclusion', title: "Where You Stand, and What's Next",
       innerHtml:
-        pgraph(`${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}, ${bandPhrase}. Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100.`)
-        + (topC.v && lowC.v ? pgraph(conclusionComparison({ topLabel: topC.label, topScore: topC.v, lowLabel: lowC.label, lowScore: lowC.v })) : '')
+        pgraph(`${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}${bandPhrase}.${bench ? ` Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100.` : ''}`)
+        + (topC?.v && lowC?.v ? pgraph(conclusionComparison({ topLabel: topC.label, topScore: topC.v, lowLabel: lowC.label, lowScore: lowC.v })) : '')
         + pgraph(`The recommended sequence follows directly: ${stepList}. Executed in order along Radiant Digital's Assess &rarr; Train &rarr; Adopt &rarr; Scale &rarr; Sustain model, these moves convert today's position into durable, compounding advantage.`)
-        + pgraph(cxConclusionClosing({ stageIndex: stage.index, lowKey: cxSections.find(s => s.label === lowC.label)?.key, lowScore: lowC.v })),
+        + pgraph(cxConclusionClosing({ stageIndex: stage.index, lowKey: cxSections.find(s => s.label === lowC?.label)?.key, lowScore: lowC?.v || 0 })),
     }),
     sectionRow({
       kicker: 'Get in Touch', title: 'Speak With the Team Behind This Assessment', alt: true,
@@ -452,7 +470,7 @@ function buildCxEmailHtml(profile, result) {
       ctaHref: 'https://radiant.digital/contact',
     }),
     footerRow(),
-  ].join('')
+  ].filter(Boolean).join('')
 
   return wrapDocument({ title: `CX Maturity Assessment, ${profile?.fullName || 'Assessment'}`, bodyHtml: body })
 }

@@ -10,7 +10,7 @@
  * is marked DRAFT below for content review.
  */
 
-import { sectionMeta, weakestSection } from './cxAssessment.js'
+import { sectionMeta, weakestSection, TOTAL_STAGES } from './cxAssessment.js'
 
 const label = (key) => sectionMeta[key]?.label || key
 const lc = (s = '') => s.charAt(0).toLowerCase() + s.slice(1)
@@ -31,8 +31,8 @@ export const cxRadiantRead = {
 }
 
 // ── What CX Leaders Do, keyed by the respondent's CURRENT stage (1–5) ───────
-// Each entry describes what organizations at the NEXT stage do. `benchmark` is
-// an optional non-numeric callout; only Stage 3 has sourced copy.
+// Each entry describes what organizations at the NEXT stage do. The results
+// screen and reports now show only the top stage (CX_EMBEDDED_CONTENT below).
 
 export const CX_LEADER_CONTENT = {
   // DRAFT
@@ -63,10 +63,6 @@ export const CX_LEADER_CONTENT = {
   3: {
     heading: 'What Anticipating organizations do to get ahead of the need',
     context: 'Managing responds well. Anticipating predicts: insight and operational data combine to surface friction before customers report it, and improvement is prioritized by modeled impact rather than escalation volume.',
-    benchmark: {
-      label: 'Illustrative benchmark',
-      body: 'Organizations that intervene on predicted friction, before the complaint forms, consistently retain more of the revenue at risk than organizations that react to complaints. The mechanism is simple: by the time a customer reports a problem, a share of their peers with the same problem have already left silently.',
-    },
     actions: [
       { title: 'Let signals trigger action before complaints form', body: "Predicted churn opens proactive outreach; a forecast demand spike adjusts staffing; a detected friction pattern pauses the rollout that's causing it, before the contact-center queue proves the point." },
       { title: 'Prioritize by modeled impact, not escalation volume', body: 'Linked experience and operational data lets them size what each friction point costs, so the improvement portfolio is an investment argument, not a volume-of-complaints argument.' },
@@ -100,6 +96,19 @@ export const CX_LEADER_CONTENT = {
     chatQuery: 'Help us sustain and extend an embedded, customer-first operating model',
   },
 }
+
+// ── What Embedded organizations do (Beth, Dec 2026) ─────────────────────────
+// Replaces "What CX Leaders Do": describes the top stage, with no numbers and no
+// benchmark claim. Stages 1–4 see the Embedded description; Stage 5 sees the
+// "sustaining Embedded" version. Keyed by the respondent's current stage.
+
+export const CX_EMBEDDED_TITLE = 'What Embedded organizations do'
+
+export const CX_EMBEDDED_CONTENT = Object.fromEntries(
+  Array.from({ length: TOTAL_STAGES }, (_, i) => i + 1).map(i => [i, i >= TOTAL_STAGES
+    ? CX_LEADER_CONTENT[TOTAL_STAGES]
+    : { ...CX_LEADER_CONTENT[TOTAL_STAGES - 1], chatQuery: 'Help us build toward an embedded, customer-first operating model' }]),
+)
 
 // ── Recommended sequence: three moves keyed to the weakest dimension ────────
 
@@ -226,9 +235,10 @@ export function cxConclusionClosing({ stageIndex = 1, lowKey = 'Strategy', lowSc
 
 /** The single-line conclusion. */
 export function cxInOneLine({ stageIndex, groupLabel, lowKey, firstStep }) {
-  const band = groupLabel === 'CX Leaders' ? 'in or near the CX Leaders group' : `in the ${groupLabel} group`
+  // groupLabel is null while comparison content is off (CX_BENCHMARKS_ENABLED)
+  const band = !groupLabel ? '' : groupLabel === 'CX Leaders' ? ' in or near the CX Leaders group' : ` in the ${groupLabel} group`
   const verb = stageIndex >= 5 ? 'Sustaining this stage' : 'The next stage'
-  return `You are a Stage ${stageIndex} organization ${band}. ${verb} is earned through ${label(lowKey)}, and the first move is to ${lc(firstStep || 'run a focused readiness review')}.`
+  return `You are a Stage ${stageIndex} organization${band}. ${verb} is earned through ${label(lowKey)}, and the first move is to ${lc(firstStep || 'run a focused readiness review')}.`
 }
 
 // ── Methodology table rows (sample §07) ─────────────────────────────────────

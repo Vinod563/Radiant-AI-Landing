@@ -1394,3 +1394,24 @@ Not corrected in this change: the fix would mean enlarging Prafull, which partly
 - **Changes:** 12 exec items + R1 with v2 wording, tips and linked sources; hidden scores + Don't know; v2 scoring (min answers, I3 and all-dimensions caps, strengths/focus rules, tie order); exec strength/gap copy; v2 stage descriptions, cap messages, next steps, Results Check reading, low-confidence and single-respondent notes; progress storage key bumped to v2.
 - **Verification:** `npm run build` passes; Playwright walk of exec track (desktop 1920x1080, mobile 375x667), no page errors. Screenshots: screenshots/{desktop,mobile}/cx-v2-exec-*.png
 - **Status:** Done, awaiting review. Open: results-page comparison content, profile-screen consent/federal routing, practitioner track.
+
+## 2026-12-07: CX Maturity Assessment v2.0, Beth's call feedback (step 1b)
+- **Action:** Applied Beth's follow-up (call + written notes) except the screen/report split, which is on hold pending Lam's decision. Privacy notice and opt-in dropped per Beth; federal routing is phase 2.
+- **Files:** outputs/ai-landing-v1/src/data/{cxAssessment,cxReportEditorial}.js, components/assessment/{AssessmentResults,ScoreBars,StageReveal,WhatAILeadersDo}.jsx, pages/CxAssessment.jsx, utils/{cxReportPdf.jsx,emailSafeReport.js}
+- **Changes:** CX positioning chart and Early Movers/Progressing/CX Leaders groups removed from screen, PDF and email, kept behind `CX_BENCHMARKS_ENABLED = false`; "What CX Leaders Do" → "What Embedded organizations do" (top stage, no benchmark callout); "6-12 months" line and "Competitive positioning vs. CX leaders" bullet removed; new no-stage card (answered X of 12) with "Go back to the questions"; "Not enough answers to score" greyed rows (screen and reports; unscored dimensions no longer ranked as 0.0 in reports); new all-≥3.5 focus copy; new I3 cap message. AI assessment unchanged.
+- **Verification:** `npm run build` passes; node checks of cap, withheld, all-≥3.5 and null-dimension cases; Playwright walk (desktop 1440, mobile 375), no page errors; PDF and email generated without errors. Screenshots: screenshots/{desktop,mobile}/cx-v2-step1b-*.png
+- **Status:** Done, awaiting review. On hold: screen vs. report split (Lam). Pending: practitioner track.
+
+### 2026-12-07 — CX results: strength / focus area / next step summary
+- Added `CxSummaryCard` to `outputs/ai-landing-v1/src/components/assessment/AssessmentResults.jsx` (free section after the score bars): one sentence for strength, one for focus area, plus the recommended next step. Sourced from `buildCxFindings` and `recommendCxNextStep`, the same functions the PDF uses.
+- PDF and email report unchanged (they already carry this content and more).
+- Build: pass. Visual check: not run.
+
+### 2026-12-11 — CX results: summary card removed
+- Removed `CxSummaryCard` (strength / focus area / next step) from `AssessmentResults.jsx`; it repeated the Score by dimension section. Build: pass.
+
+### 2026-12-11 — CX report: paragraph for every dimension
+- Added `cxDimensionReads()` to `outputs/ai-landing-v1/src/data/cxAssessment.js`: one reading per dimension (score band copy; focus areas reuse the gap copy).
+- PDF (`utils/cxReportPdf.jsx`) and email report (`utils/emailSafeReport.js`): "What We See" now shows all four dimensions in fixed order with score, reading label, focus-area flag and paragraph. It replaces the separate strengths list and considerations cards, so nothing is repeated.
+- Build: pass. Sample PDF + email generated and checked.
+- 2026-12-11: added focus-area opening line (`cxDimensionReadsIntro`) to "What We See" in PDF and email. Build: pass.

@@ -164,8 +164,9 @@ export const LEADER_CONTENT = {
  * Also used by the CX assessment, which passes its own `content` map (keyed by
  * stage 1..maxStage), `kicker`, and `maxStage`. An entry may carry `statBadge`
  * (numeric stat) or `benchmark` ({ label, body }, text-only callout), or neither.
+ * `badge` overrides the "Stage N Playbook" pill (CX shows the top stage).
  */
-export default function WhatAILeadersDo({ currentIndex = 1, accent: accentProp = '#91C46B', content: contentMap = LEADER_CONTENT, kicker = 'What AI Leaders Do', maxStage = 6 }) {
+export default function WhatAILeadersDo({ currentIndex = 1, accent: accentProp = '#91C46B', content: contentMap = LEADER_CONTENT, kicker = 'What AI Leaders Do', maxStage = 6, badge }) {
   const accent = tone(accentProp)
   const content = contentMap[currentIndex] || contentMap[maxStage]
 
@@ -177,7 +178,7 @@ export default function WhatAILeadersDo({ currentIndex = 1, accent: accentProp =
         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold flex-shrink-0"
           style={{ background: alpha(accent, 9), color: accent, border: `1px solid ${alpha(accent, 30)}` }}>
           <Zap size={10} aria-hidden="true" />
-          Stage {Math.min(currentIndex + 1, maxStage)} Playbook
+          {badge || `Stage ${Math.min(currentIndex + 1, maxStage)} Playbook`}
         </div>
       </div>
 

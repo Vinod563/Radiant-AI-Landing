@@ -17,7 +17,7 @@ import { c, tone, alpha } from '../../theme/tokens'
  *   prefix  heading prefix; defaults to `Stage {index}`. Pass "" for none.
  *   stages  optional [{ index, name, tagline }]: when present, render the staircase
  *   noun    word used in the staircase footnote/aria ("Stage" for AI, "Level" for CX)
- *   note    optional override for the staircase footnote text
+ *   note    optional override for the staircase footnote text ('' hides it)
  *
  * Stage states are distinguished by fill, border and weight. Every label stays at
  * text-muted or stronger (≥4.5:1); dimming text with opacity failed AA.
@@ -191,7 +191,7 @@ function Staircase({ stages, currentIndex, accent, noun = 'Stage', note }) {
         })}
       </div>
 
-      <p className="text-text-muted text-xs mt-4 leading-relaxed">{footnote}</p>
+      {footnote && <p className="text-text-muted text-xs mt-4 leading-relaxed">{footnote}</p>}
     </div>
   )
 }
