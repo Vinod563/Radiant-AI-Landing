@@ -54,8 +54,8 @@ export const CX_BENCHMARKS_ENABLED = false
 // Each answer option builds on the one
 // before it. Scores 1–5 are hidden from respondents (hideScores), and every
 // item ends with a "Don't know" option that scores nothing.
-// `sources` are shown under the "Why this matters" tip; `evidenceFit` is the
-// internal rating from the v2 draft and is not shown to respondents.
+// `sources` and `evidenceFit` (the rating from the v2 draft) are internal
+// reference only and are not shown to respondents.
 
 export const DONT_KNOW = 'dk'
 const opt = (...labels) => [

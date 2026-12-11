@@ -8,7 +8,7 @@
  *   onAnswer(qIndex, score, label)
  */
 import { tone } from '../../theme/tokens'
-import { OptionMarker, SourceLine } from './QuestionRunner'
+import { OptionMarker } from './QuestionRunner'
 
 export default function AssessmentQuestionCard({ card, onAnswer }) {
   const { question: q, qIndex, total, answeredScore } = card
@@ -56,7 +56,6 @@ export default function AssessmentQuestionCard({ card, onAnswer }) {
       {q.context && (
         <div className="text-text-secondary text-sm leading-relaxed mt-4 max-w-2xl">
           <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
-          {q.sources?.length > 0 && <SourceLine sources={q.sources} className="mt-1 text-[13px]" />}
         </div>
       )}
 

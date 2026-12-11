@@ -130,7 +130,7 @@ index 08a3ae0..d50b221 100644
      </div>
    )
 diff --git a/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx b/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
-index 028b934..65bf383 100644
+index 028b934..99c73f4 100644
 --- a/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
 +++ b/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
 @@ -7,33 +7,33 @@
@@ -138,7 +138,7 @@ index 028b934..65bf383 100644
   *   onAnswer(qIndex, score, label)
   */
 +import { tone } from '../../theme/tokens'
-+import { OptionMarker, SourceLine } from './QuestionRunner'
++import { OptionMarker } from './QuestionRunner'
 +
  export default function AssessmentQuestionCard({ card, onAnswer }) {
    const { question: q, qIndex, total, answeredScore } = card
@@ -179,7 +179,7 @@ index 028b934..65bf383 100644
  
        <div role="radiogroup" aria-label={q.question} className="space-y-2.5">
          {q.options.map(opt => {
-@@ -42,25 +42,29 @@ export default function AssessmentQuestionCard({ card, onAnswer }) {
+@@ -42,25 +42,28 @@ export default function AssessmentQuestionCard({ card, onAnswer }) {
              <button key={opt.score} role="radio" aria-checked={active}
                disabled={answered}
                onClick={() => { if (!answered) onAnswer(qIndex, opt.score, opt.label) }}
@@ -207,7 +207,6 @@ index 028b934..65bf383 100644
 +      {q.context && (
 +        <div className="text-text-secondary text-sm leading-relaxed mt-4 max-w-2xl">
 +          <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
-+          {q.sources?.length > 0 && <SourceLine sources={q.sources} className="mt-1 text-[13px]" />}
 +        </div>
 +      )}
 +
@@ -1166,7 +1165,7 @@ index b0f25da..6a1b479 100644
        <div className="grid sm:grid-cols-2 gap-4">
          <div>
 diff --git a/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx b/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
-index 94e21be..4c8010b 100644
+index 94e21be..390c167 100644
 --- a/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
 +++ b/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
 @@ -1,6 +1,7 @@
@@ -1202,7 +1201,7 @@ index 94e21be..4c8010b 100644
  
    const selected = answers[q.id]
    const pct = Math.round(((index + (selected ? 1 : 0)) / total) * 100)
-@@ -44,82 +48,125 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
+@@ -44,82 +48,108 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
      <div className="max-w-2xl mx-auto">
        {/* Progress bar */}
        <div className="mb-8">
@@ -1298,7 +1297,6 @@ index 94e21be..4c8010b 100644
 +              <Info size={14} aria-hidden="true" className="mt-0.5 flex-shrink-0" style={{ color: accent }} />
 +              <div className="text-text-secondary text-sm leading-relaxed">
 +                <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
-+                {q.sources?.length > 0 && <SourceLine sources={q.sources} className="mt-1.5 text-[13px]" />}
 +              </div>
 +            </div>
 +          )}
@@ -1340,22 +1338,6 @@ index 94e21be..4c8010b 100644
 +      style={{ border: `2px solid ${active ? accent : c('border-strong')}` }}>
 +      {active && <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent }} />}
 +    </span>
-+  )
-+}
-+
-+/** "Source: A; B" with each source linked, opened in a new tab. */
-+export function SourceLine({ sources, className = '' }) {
-+  return (
-+    <p className={className}>
-+      <span className="font-semibold text-ink">Source: </span>
-+      {sources.map((s, i) => (
-+        <span key={s.url}>
-+          {i > 0 && '; '}
-+          <a href={s.url} target="_blank" rel="noopener noreferrer"
-+            className="underline underline-offset-2 hover:text-ink">{s.label}</a>
-+        </span>
-+      ))}
-+    </p>
 +  )
 +}
 diff --git a/outputs/ai-landing-v1/src/components/assessment/ResultsContact.jsx b/outputs/ai-landing-v1/src/components/assessment/ResultsContact.jsx
@@ -1934,7 +1916,7 @@ index b57b95e..099fea5 100644
    },
  ]
 diff --git a/outputs/ai-landing-v1/src/data/cxAssessment.js b/outputs/ai-landing-v1/src/data/cxAssessment.js
-index 6b99a36..6a7dbdf 100644
+index 6b99a36..e1d28e6 100644
 --- a/outputs/ai-landing-v1/src/data/cxAssessment.js
 +++ b/outputs/ai-landing-v1/src/data/cxAssessment.js
 @@ -1,129 +1,470 @@
@@ -2067,8 +2049,8 @@ index 6b99a36..6a7dbdf 100644
 +// Each answer option builds on the one
 +// before it. Scores 1–5 are hidden from respondents (hideScores), and every
 +// item ends with a "Don't know" option that scores nothing.
-+// `sources` are shown under the "Why this matters" tip; `evidenceFit` is the
-+// internal rating from the v2 draft and is not shown to respondents.
++// `sources` and `evidenceFit` (the rating from the v2 draft) are internal
++// reference only and are not shown to respondents.
 +
 +export const DONT_KNOW = 'dk'
 +const opt = (...labels) => [

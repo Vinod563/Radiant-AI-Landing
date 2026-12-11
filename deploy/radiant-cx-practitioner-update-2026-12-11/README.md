@@ -34,7 +34,7 @@ The assessments are part of a **React single-page app** compiled to static files
 1. **Back up** the app's current web root (`index.html`, `assets/` and everything else).
 2. Upload **the whole contents** of `1-frontend/dist/` to that web root.
    - `index.html` **must** be replaced. It points to the new files.
-   - `assets/` gains 9 new files (new names, listed in `FILE_MANIFEST.md`). **Do not delete the old `assets/` files for about a week.** Visitors who already have the page open still load them. Remove them after that.
+   - `assets/` gains 10 new files (new names, listed in `FILE_MANIFEST.md`). **Do not delete the old `assets/` files for about a week.** Visitors who already have the page open still load them. Remove them after that.
    - Everything else in `dist` is identical to what is live. Overwriting it is harmless.
    - `dist` contains no `.htaccess`, so server config is not touched.
 3. **No Apache change, no restart** of the Node API, no `.env` change and no database change.
@@ -50,6 +50,8 @@ Work through `DEPLOYMENT_CHECKLIST.md`, on staging first if you have it, then on
 Restore the backed-up `index.html`. If you kept the old `assets/` files (step 3.2), that alone fully restores the previous version. Nothing else needs to be undone.
 
 ## 6. Good to know
+
+- **Tips no longer show sources.** The "Why this matters" tip under each CX question keeps its text, but the "Source: …" line and research links are removed on both tracks (see `CHANGE_SUMMARY.md` §C).
 
 - **Saved progress is kept.** Visitors who are part-way through the CX assessment see "Welcome back" and continue:
   - **Executive:** exactly where they left off, with all their answers.
@@ -67,6 +69,6 @@ git apply 4-source/release-vs-2026-08-12-baseline.patch   # everything up to and
 cd outputs/ai-landing-v1 && npm ci && npm run build      # -> dist/
 ```
 
-For code review, `4-source/release-vs-2026-12-11-release.patch` contains only this release's changes (4 source files) on top of the previous release. `4-source/changed-files/` holds the full text of those 4 files.
+For code review, `4-source/release-vs-2026-12-11-release.patch` contains only this release's changes (6 source files) on top of the previous release. `4-source/changed-files/` holds the full text of those 6 files.
 
 Note: the "everything" patch in the previous package (`radiant-cx-assessment-update-2026-12-11/4-source/release-vs-2026-08-12-baseline.patch`) left out a few files that release added, so on its own it did not rebuild. The built website in that package was correct. The patch in this package is complete.

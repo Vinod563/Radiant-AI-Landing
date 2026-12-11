@@ -112,7 +112,6 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
               <Info size={14} aria-hidden="true" className="mt-0.5 flex-shrink-0" style={{ color: accent }} />
               <div className="text-text-secondary text-sm leading-relaxed">
                 <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
-                {q.sources?.length > 0 && <SourceLine sources={q.sources} className="mt-1.5 text-[13px]" />}
               </div>
             </div>
           )}
@@ -152,21 +151,5 @@ export function OptionMarker({ active, accent, label }) {
       style={{ border: `2px solid ${active ? accent : c('border-strong')}` }}>
       {active && <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent }} />}
     </span>
-  )
-}
-
-/** "Source: A; B" with each source linked, opened in a new tab. */
-export function SourceLine({ sources, className = '' }) {
-  return (
-    <p className={className}>
-      <span className="font-semibold text-ink">Source: </span>
-      {sources.map((s, i) => (
-        <span key={s.url}>
-          {i > 0 && '; '}
-          <a href={s.url} target="_blank" rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-ink">{s.label}</a>
-        </span>
-      ))}
-    </p>
   )
 }

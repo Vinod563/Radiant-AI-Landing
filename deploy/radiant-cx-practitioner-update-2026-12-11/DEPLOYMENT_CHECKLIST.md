@@ -21,7 +21,7 @@ Use a **private/incognito window** for every check, unless the step says otherwi
 - [ ] ✅ Practitioner role: **13 questions**. Question 2 reads "How do you decide which experience improvements to pursue?", question 6 reads "Can you see where customers will hit friction before they report it?", and the last one is titled **"Results Check"**.
 - [ ] ✅ Executive role: still **13 questions**, unchanged
 - [ ] ✅ Each question shows 5 answers **without numbers**, then **"Don't know"**
-- [ ] "Why this matters" appears under the answers on the practitioner questions, with source links that open
+- [ ] "Why this matters" appears under the answers on both tracks, with **no** "Source:" line or research links under it
 - [ ] ✅ Save and exit half-way → reopen `/assessment/cx` → "Welcome back… Start over" resumes at the same question
 - [ ] **Saved-progress test, part 2** (if you did part 1): in the same normal window, after go-live, reload `/assessment/cx` → "Welcome back" is shown, it opens at **question 6 of 13**, and **Back** shows your earlier answers still selected
 
