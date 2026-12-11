@@ -1,0 +1,459 @@
+diff --git a/outputs/ai-landing-v1/src/data/cxAssessment.js b/outputs/ai-landing-v1/src/data/cxAssessment.js
+index 3f6f14d..6a7dbdf 100644
+--- a/outputs/ai-landing-v1/src/data/cxAssessment.js
++++ b/outputs/ai-landing-v1/src/data/cxAssessment.js
+@@ -2,10 +2,9 @@
+  * CX Maturity Assessment: data + scoring engine.
+  *
+  * Pure logic, no React. Mirrors aiAssessment.js so the CX flow runs through the
+- * same components. Executive track, shared items, scoring rules, stage copy,
+- * caps, findings, next steps and the Results Check follow the Radiant CX
+- * Maturity Assessment v2.0 draft (Nov 17, 2026). The Practitioner track still
+- * uses its v1 items and copy until its own v2 review pass.
++ * same components. Both tracks, scoring rules, stage copy, caps, findings,
++ * next steps and the Results Check follow the Radiant CX Maturity Assessment
++ * v2.0 draft (Nov 17, 2026).
+  * Role-adaptive: getCxQuestions(role) selects the 12 scored questions (+ R1).
+  */
+ 
+@@ -50,8 +49,9 @@ export const CX_ASSESSMENT_VERSION = '2.0'
+ export const CX_BENCHMARKS_ENABLED = false
+ 
+ // ── Question bank ───────────────────────────────────────────────────────────
+-// v2.0 (Radiant CX Maturity Assessment v2 draft, Nov 17 2026): Executive track
+-// and the items shared by both tracks. Each answer option builds on the one
++// v2.0 (Radiant CX Maturity Assessment v2 draft, Nov 17 2026): both tracks.
++// v1 items retired: Q6P (folded into I2P option 5), Q12P, Q6E, Q12E (now R1).
++// Each answer option builds on the one
+ // before it. Scores 1–5 are hidden from respondents (hideScores), and every
+ // item ends with a "Don't know" option that scores nothing.
+ // `sources` are shown under the "Why this matters" tip; `evidenceFit` is the
+@@ -125,6 +125,32 @@ const v2Items = [
+     context: 'Budget shows what an organization believes about its customers. Unclear return on investment is the obstacle that most separates CX leaders from laggards, so funding and measurement need to travel together.',
+     sources: [SRC.xmCxm2024], evidenceFit: 'Moderate',
+   },
++  {
++    id: 'S2P', section: 'Strategy', title: 'Improvement Prioritization', roles: ['practitioner'],
++    question: 'How do you decide which experience improvements to pursue?',
++    options: opt(
++      'No process. Complaints or leadership requests decide what gets fixed.',
++      "Informal criteria exist but aren't written down.",
++      'A written framework exists, but teams apply it inconsistently.',
++      'A formal process weighs customer and organizational impact and guides most decisions.',
++      'Improvements are managed as a portfolio, tracked for impact, and reviewed by leadership.',
++    ),
++    context: "Without a selection process, improvement resources tend to go to whoever escalates loudest, not to the friction that costs the most. Bain's outer-loop model routes recurring issues the front line cannot fix into a structured prioritization process.",
++    sources: [SRC.bainOuterLoop], evidenceFit: 'Weak (practice model, no outcome data)',
++  },
++  {
++    id: 'S3P', section: 'Strategy', title: 'Business Alignment', roles: ['practitioner'],
++    question: 'Are CX initiatives tied to business or mission outcomes beyond satisfaction scores?',
++    options: opt(
++      'No. CX is treated as goodwill, with no defined value.',
++      'CX is informally linked to business or mission goals.',
++      'Some initiatives have business or mission targets.',
++      'Most CX initiatives have measurable targets set at the start.',
++      'Every CX initiative has business or mission targets, tracked to results.',
++    ),
++    context: 'Tie experience work to a measurement and an owner, and it becomes a strategy. Unclear return on investment is the obstacle that most separates CX leaders from laggards.',
++    sources: [SRC.xmCxm2024], evidenceFit: 'Moderate',
++  },
+   // Insight & Understanding
+   {
+     id: 'I1', section: 'Insight', title: 'Voice of the Customer', roles: ['all'],
+@@ -152,6 +178,19 @@ const v2Items = [
+     context: "The test of a listening program is the decisions it changes, not the data it collects. Forrester's 2025 survey finds organizations collect a lot of customer feedback and data but don't use it effectively.",
+     sources: [SRC.forresterFeedback2025], evidenceFit: 'Moderate',
+   },
++  {
++    id: 'I2P', section: 'Insight', title: 'Research Depth', roles: ['practitioner'],
++    question: 'Beyond surveys, how much qualitative research (interviews, usability testing, observation) does your organization do?',
++    options: opt(
++      'None.',
++      'Occasional interviews or usability tests, project by project.',
++      'Major projects include qualitative research, but practice varies by team.',
++      'A skilled team runs mixed-methods research on a regular cadence.',
++      'Research is a managed discipline with standards, a shared findings repository, and demand across the organization.',
++    ),
++    context: 'Surveys show what happened; research explains why. Service leaders rate surveys as less valuable than other ways of hearing customers, and only 8% of organizations have someone managing a research repository, so findings are often lost.',
++    sources: [SRC.gartnerVoc2025, SRC.nngResearchOps], evidenceFit: 'Moderate',
++  },
+   {
+     id: 'I3', section: 'Insight', title: 'Predictive Insight', roles: ['all'],
+     question: 'Can you see where customers will hit friction before they report it?',
+@@ -205,6 +244,32 @@ const v2Items = [
+     context: 'Customers test every change, either before launch or after it. Testing before launch lowers the risk of shipping something that damages trust.',
+     sources: [SRC.nielsenUx], evidenceFit: 'Moderate',
+   },
++  {
++    id: 'D2P', section: 'Design', title: 'Design Practice', roles: ['practitioner'],
++    question: 'Do teams prototype and test with customers before launching changes?',
++    options: opt(
++      'No. Changes are built and launched, and customers find the problems.',
++      'Testing happens occasionally, when a project leader insists.',
++      'Prototyping and testing happen on some major projects.',
++      'Testing with customers before launch is standard for customer-facing work.',
++      'Testing with customers is a required step that can change or delay a launch.',
++    ),
++    context: 'Users test every product. The only choice is whether that happens before launch, when fixes are cheaper, or in the market afterward.',
++    sources: [SRC.nielsenUx], evidenceFit: 'Moderate',
++  },
++  {
++    id: 'D3P', section: 'Design', title: 'Closed Loop', roles: ['practitioner'],
++    question: 'When feedback reveals a problem, what usually happens?',
++    options: opt(
++      'Nothing systematic follows.',
++      'Individual cases are resolved when customers complain.',
++      'Individual cases get consistent follow-up; recurring patterns are reported but rarely fixed.',
++      'Recurring patterns go to named owners who fix root causes.',
++      'Root-cause fixes are tracked and funded, and customers hear what changed.',
++    ),
++    context: "Feedback that doesn't lead to action teaches customers to stop giving it. Only 16% of people Gartner surveyed strongly believe their feedback is used to drive action.",
++    sources: [SRC.gartnerFeedback2024], evidenceFit: 'Strong',
++  },
+   // Culture & Accountability
+   {
+     id: 'C1', section: 'Culture', title: 'CX Measurement', roles: ['all'],
+@@ -232,6 +297,19 @@ const v2Items = [
+     context: 'What leaders are measured on shapes what the organization does. When public companies mix financial and nonfinancial incentive measures, the financial ones typically carry 70% to 75% of the payout.',
+     sources: [SRC.hlsWhatCompaniesReward], evidenceFit: 'Moderate (commercial)',
+   },
++  {
++    id: 'C2P', section: 'Culture', title: 'Frontline Enablement', roles: ['practitioner'],
++    question: 'Can frontline employees resolve routine customer issues without escalating?',
++    options: opt(
++      'No. Staff follow scripts and escalate anything unusual.',
++      'Training covers process steps only.',
++      'Some teams can resolve issues, but policy and tools limit most.',
++      'Frontline staff have the training, information, and authority to resolve most issues.',
++      'Frontline staff can resolve nearly all issues and flag process fixes that get acted on.',
++    ),
++    context: "Frontline employees can't deliver an experience the organization hasn't equipped them to deliver. Harvard Business School research on the service-profit chain links employee capability and satisfaction to customer satisfaction and loyalty.",
++    sources: [SRC.hbsServiceProfit], evidenceFit: 'Strong',
++  },
+   {
+     id: 'C3', section: 'Culture', title: 'Employee Experience', roles: ['all'],
+     question: 'Do you measure employee experience and use it to improve customer experience?',
+@@ -261,162 +339,7 @@ const v2Items = [
+   },
+ ]
+ 
+-// PRACTITIONER TRACK: still the v1 items below, pending the second v2 review
+-// pass. The four v1 shared items (Q1, Q4, Q7, Q10) are kept here as
+-// practitioner-only so the Executive v2 rewrite doesn't change what
+-// practitioners see before their own pass is approved.
+-const v1PractitionerItems = [
+-  // Strategy & Leadership
+-  {
+-    id: 'Q1', section: 'Strategy', title: 'CX Strategy', roles: ['practitioner'],
+-    context: 'This is where most organizations discover their first gap. A written strategy is different from a stated commitment to customers.',
+-    question: 'Does your organization have a written CX strategy that leadership uses to guide decisions?',
+-    options: opt(
+-      'No. There is no formal CX strategy.',
+-      'Experience is seen as important, but nothing is written down.',
+-      "A draft exists but hasn't been approved yet.",
+-      'Yes. Leadership approved it and it guides our priorities.',
+-      "Yes. It's tied to budget planning and reviewed every year.",
+-    ),
+-  },
+-  {
+-    id: 'Q2P', section: 'Strategy', title: 'Improvement Prioritization', roles: ['practitioner'],
+-    context: 'Without a selection process, improvement resources go to whoever escalates loudest, not the friction that costs the most.',
+-    question: 'Do you have a clear process for deciding which experience improvements to pursue?',
+-    options: opt(
+-      'No process. Complaints or leadership requests decide what gets fixed.',
+-      "Informal criteria exist but aren't documented or applied consistently.",
+-      'A framework exists but teams use it inconsistently.',
+-      'A formal process weighing customer and organizational impact guides most decisions.',
+-      'A managed improvement portfolio, tracked for impact and reviewed by leadership.',
+-    ),
+-  },
+-  {
+-    id: 'Q3P', section: 'Strategy', title: 'Business Alignment', roles: ['practitioner'],
+-    context: 'Tie experience work to a number and an owner and it becomes a strategy.',
+-    question: 'Are CX initiatives tied to business or mission outcomes beyond satisfaction scores?',
+-    options: opt(
+-      'No. CX is treated as goodwill, with no defined value.',
+-      'CX is informally linked to business or mission goals.',
+-      'Some initiatives have business or mission targets.',
+-      'Most CX investments have measurable targets set at the start.',
+-      'CX outcomes are part of leadership scorecards and top-level reviews.',
+-    ),
+-  },
+-  // Insight & Understanding
+-  {
+-    id: 'Q4', section: 'Insight', title: 'Voice of the Customer', roles: ['practitioner'],
+-    context: 'Most organizations have more feedback than they can use and less understanding than they need.',
+-    question: 'Do you listen to customers across channels (surveys, interviews, support contacts, reviews, usage data) in a consistent way?',
+-    options: opt(
+-      'No systematic listening. We hear about problems through complaints.',
+-      'An occasional or annual survey is our main source.',
+-      'Several feedback channels exist, each reviewed separately.',
+-      'A managed program combines survey, support, and usage data with regular review.',
+-      'Always-on listening combines all signals and routes insights to owners automatically.',
+-    ),
+-  },
+-  {
+-    id: 'Q5P', section: 'Insight', title: 'Research Depth', roles: ['practitioner'],
+-    context: 'Surveys tell you what happened. Research tells you why. Most organizations are overweight on the first and starved of the second.',
+-    question: 'Beyond surveys, do you do qualitative research such as interviews, usability testing, or observation?',
+-    options: opt(
+-      'No qualitative research happens.',
+-      'Occasional interviews or tests, usually run by vendors.',
+-      'Major projects include qualitative research, but practice varies by team.',
+-      'A skilled research team runs mixed-methods work on a regular cadence.',
+-      'Research is a managed discipline with trained researchers, standards, and organization-wide demand.',
+-    ),
+-  },
+-  {
+-    id: 'Q6P', section: 'Insight', title: 'Insight Infrastructure', roles: ['practitioner'],
+-    context: 'Research that lives in a slide deck dies in a slide deck. Infrastructure is what makes insight cumulative.',
+-    question: 'Do teams have shared tools for storing and reusing research, such as a findings repository?',
+-    options: opt(
+-      'No shared tools. Findings sit in decks and inboxes and get lost.',
+-      "Some teams keep their own files. There's no shared system.",
+-      'A repository exists, but adoption is low and content goes stale.',
+-      'A maintained repository and research operations support most teams.',
+-      'A searchable, organization-wide repository and self-service tools make reuse the norm.',
+-    ),
+-  },
+-  // Design & Delivery
+-  {
+-    id: 'Q7', section: 'Design', title: 'Journey Management', roles: ['practitioner'],
+-    context: 'A journey map on a wall is documentation. A journey with an owner, metrics, and a backlog is management.',
+-    question: 'Are your key customer journeys mapped, kept current, and owned by someone?',
+-    options: opt(
+-      'No journeys are mapped.',
+-      'Some journeys were mapped for past projects and are now outdated.',
+-      'Key journeys are mapped, but no one owns them.',
+-      'Priority journeys have owners, current maps, and improvement backlogs.',
+-      'Every priority journey has an owner, metrics, funding, and regular reviews.',
+-    ),
+-  },
+-  {
+-    id: 'Q8P', section: 'Design', title: 'Design Practice', roles: ['practitioner'],
+-    context: 'Testing with customers before launch is cheaper than learning from them after. Every time.',
+-    question: 'Do teams prototype and test with customers before launching changes?',
+-    options: opt(
+-      'No. Changes are built and launched, and customers find the problems.',
+-      'Design methods are used occasionally, when a project leader insists.',
+-      'Prototyping and testing happen on some major digital projects.',
+-      'Testing with customers before launch is standard for customer-facing work.',
+-      'Human-centered design is embedded, and nothing major launches without customer evidence.',
+-    ),
+-  },
+-  {
+-    id: 'Q9P', section: 'Design', title: 'Closed Loop', roles: ['practitioner'],
+-    context: "Feedback that doesn't trigger action trains customers to stop giving it.",
+-    question: 'When feedback surfaces a problem, is there a process to fix both the individual case and the root cause?',
+-    options: opt(
+-      'No. Feedback is collected, and nothing systematic follows.',
+-      "Individual complaints get handled. Patterns aren't acted on.",
+-      'Individual customers get follow-up; root-cause fixes are rare.',
+-      'Individual follow-up happens, and systemic issues go to owners to fix.',
+-      'Fixes are tracked and funded, and customers hear what changed.',
+-    ),
+-  },
+-  // Culture & Accountability
+-  {
+-    id: 'Q10', section: 'Culture', title: 'CX Measurement', roles: ['practitioner'],
+-    context: 'A score you report is a thermometer. A measurement system that assigns ownership is a steering wheel.',
+-    question: 'Are your CX metrics assigned to owners who are expected to act on them?',
+-    options: opt(
+-      'No consistent CX metrics exist.',
+-      'A survey score is reported, and little happens because of it.',
+-      'Major touchpoints have metrics, but no one is accountable for moving them.',
+-      'Journey and touchpoint metrics have named owners and targets.',
+-      'Metrics cascade from leadership to frontline and tie to business or mission outcomes.',
+-    ),
+-  },
+-  {
+-    id: 'Q11P', section: 'Culture', title: 'Employee Enablement', roles: ['practitioner'],
+-    context: "Frontline employees can't deliver an experience the organization hasn't equipped them to deliver.",
+-    question: 'Can frontline employees resolve routine customer issues without escalating?',
+-    options: opt(
+-      'No. Staff follow scripts and escalate anything unusual.',
+-      'Training covers process steps only.',
+-      'Some teams can resolve issues, but policy and tools limit most.',
+-      'Frontline staff have the training, context, and authority to resolve most issues.',
+-      'Everyone is trusted to act, and employee experience is managed to improve CX.',
+-    ),
+-  },
+-  {
+-    id: 'Q12P', section: 'Culture', title: 'Insight in the Routine', roles: ['practitioner'],
+-    context: "Culture isn't what the values poster says. It's what teams do on an ordinary Tuesday.",
+-    question: 'Do teams use customer insight in their regular planning and reviews?',
+-    options: opt(
+-      'Most teams never see customer insight in their normal work.',
+-      'Insight shows up in occasional all-hands or annual planning.',
+-      "Some teams review customer data routinely. Most don't.",
+-      'Customer insight is a standing part of planning for most customer-facing teams.',
+-      "Customer evidence shapes all planning, and every team knows its customers' problems.",
+-    ),
+-  },
+-]
+-
+-export const questionBank = [...v2Items, ...v1PractitionerItems]
++export const questionBank = v2Items
+ const byId = Object.fromEntries(questionBank.map(q => [q.id, q]))
+ 
+ // ── Question selection (v2 §2, Tracks) ──────────────────────────────────────
+@@ -425,8 +348,7 @@ const byId = Object.fromEntries(questionBank.map(q => [q.id, q]))
+ 
+ const TRACK_ITEMS = {
+   exec: ['S1', 'S2E', 'S3E', 'I1', 'I2E', 'I3', 'D1', 'D2E', 'D3E', 'C1', 'C2E', 'C3', 'R1'],
+-  // v1 list until the practitioner v2 pass (adds I3, C3, R1; retires Q6P, Q12P)
+-  practitioner: ['Q1', 'Q2P', 'Q3P', 'Q4', 'Q5P', 'Q6P', 'Q7', 'Q8P', 'Q9P', 'Q10', 'Q11P', 'Q12P'],
++  practitioner: ['S1', 'S2P', 'S3P', 'I1', 'I2P', 'I3', 'D1', 'D2P', 'D3P', 'C1', 'C2P', 'C3', 'R1'],
+ }
+ 
+ const sectionOrder = ['Strategy', 'Insight', 'Design', 'Culture']
+@@ -436,6 +358,29 @@ export function getCxQuestions(role) {
+   return ids.map(id => ({ ...byId[id], hideScores: true }))
+ }
+ 
++// ── Saved progress from before the Practitioner v2 update ──────────────────
++// The Dec 11, 2026 release saved Practitioner progress under v1 IDs. Each v1
++// item that v2 keeps (same practice, reworded) carries its answer to the v2 ID;
++// retired items (Q6P, Q12P) are dropped. The respondent resumes at the first
++// question they haven't answered, and can go back to review carried answers.
++const V1_PRACTITIONER_TO_V2 = {
++  Q1: 'S1', Q2P: 'S2P', Q3P: 'S3P', Q4: 'I1', Q5P: 'I2P',
++  Q7: 'D1', Q8P: 'D2P', Q9P: 'D3P', Q10: 'C1', Q11P: 'C2P',
++}
++
++export function migrateCxProgress(data) {
++  const ids = (TRACK_ITEMS[data.profile?.role] || TRACK_ITEMS.exec)
++  const answers = data.answers || {}
++  if (Object.keys(answers).every(id => ids.includes(id))) return data
++  const next = {}
++  for (const [id, score] of Object.entries(answers)) {
++    const to = ids.includes(id) ? id : V1_PRACTITIONER_TO_V2[id]
++    if (to && ids.includes(to)) next[to] = score
++  }
++  const firstOpen = ids.findIndex(id => next[id] === undefined)
++  return { ...data, answers: next, qIndex: firstOpen === -1 ? ids.length - 1 : firstOpen }
++}
++
+ const isScored = q => q.scored !== false && sectionOrder.includes(q.section)
+ 
+ // ── Stages (v2 §6) ──────────────────────────────────────────────────────────
+@@ -565,7 +510,7 @@ export function scoreCx(answers, questions) {
+   if (overall !== null) {
+     rawStageKey = (STAGES.find(s => overall < s.max) || STAGES[STAGES.length - 1]).key
+     stageKey = rawStageKey
+-    const askedI3 = scoredQs.some(q => q.id === 'I3') // v1 practitioner list has no I3
++    const askedI3 = scoredQs.some(q => q.id === 'I3')
+     const i3 = num('I3')
+     if (askedI3 && (stageKey === 'anticipating' || stageKey === 'embedded') && !(i3 >= 4)) {
+       cap = { from: rawStageKey, message: CAP_MESSAGE.anticipating }
+@@ -612,25 +557,24 @@ const FINDINGS_COPY = {
+       Culture: 'Metrics are reported and some leaders adopt CX goals, but consequences are uneven and employee and customer feedback stay separate.',
+     },
+   },
+-  // v1 copy until the practitioner v2 pass
+   practitioner: {
+     strength: {
+-      Strategy: "Leadership has made experience a stated, funded priority with clear direction. That's the starting condition for everything else, and a lot of organizations still don't have it.",
+-      Insight: "Listening systems and research practice give you evidence most organizations at your stage don't have. That removes the most common excuse for customer-blind decisions.",
+-      Design: "Journeys are managed, design methods are in use, and feedback triggers action. That's execution capability, not just intent.",
+-      Culture: "Metrics connect to owners and employees are equipped to act. That's the foundation that makes improvement stick instead of depending on hero effort.",
++      Strategy: 'A written strategy, a working prioritization process, and outcome targets guide CX work.',
++      Insight: 'Multichannel listening and regular qualitative research explain both what customers experience and why.',
++      Design: 'Journeys are managed, testing before launch is standard, and recurring problems reach owners who fix root causes.',
++      Culture: 'Metrics have owners, frontline staff can resolve most issues, and employee and customer experience are linked.',
+     },
+     foundational: {
+-      Strategy: 'Experience decisions are being made without a framework. Resources go to whoever escalates loudest, not where customer and business value actually is.',
+-      Insight: 'No systematic listening and no research practice. What leadership knows about customers is anecdote and assumption, and every decision inherits that.',
+-      Design: 'No journeys mapped, no design practice, no closed loop. Customers find the problems after launch, and the organization pays retail to fix them.',
+-      Culture: 'No metrics framework, no ownership, no enablement. Experience is what happens by accident, and the frontline has neither the tools nor the authority to change it.',
++      Strategy: 'Without a strategy, a selection process, or outcome targets, improvement work goes to whoever escalates loudest.',
++      Insight: 'Listening relies on complaints or a single survey, with little research to explain what customers experience.',
++      Design: 'Journeys are unmanaged, changes ship untested, and feedback rarely leads to fixes.',
++      Culture: 'Metrics lack owners, frontline staff escalate most issues, and employee experience is not connected to CX.',
+     },
+     development: {
+-      Strategy: "There's a document. Priorities still shift and ownership is unclear. Without accountability and funding attached, a strategy is just a starting point.",
+-      Insight: 'Data comes in through surveys and support channels, then pools in silos. The gap between what the organization knows and what it acts on is where value leaks.',
+-      Design: "Journeys were mapped once and fixes happen when escalations force them. Without owners and a repeatable process, gains don't stick and don't spread.",
+-      Culture: 'Scores are reported and nothing changes because of them. Until metrics connect to owners, targets, and decisions, the culture treats CX as reporting, not responsibility.',
++      Strategy: 'A framework exists, but teams apply it inconsistently and few initiatives carry outcome targets.',
++      Insight: 'Feedback and research happen unevenly, and findings are not yet connected to operational data.',
++      Design: 'Testing and follow-up happen, but inconsistently, and root causes are rarely fixed.',
++      Culture: 'Some metrics have owners and some teams resolve issues, but policy, tools, and separate listening programs limit progress.',
+     },
+   },
+ }
+diff --git a/outputs/ai-landing-v1/src/pages/CxAssessment.jsx b/outputs/ai-landing-v1/src/pages/CxAssessment.jsx
+index fc5b2a5..aff0a12 100644
+--- a/outputs/ai-landing-v1/src/pages/CxAssessment.jsx
++++ b/outputs/ai-landing-v1/src/pages/CxAssessment.jsx
+@@ -9,7 +9,7 @@ import { ACCENTS } from '../theme/tokens'
+ import ProfileForm from '../components/assessment/ProfileForm'
+ import QuestionRunner from '../components/assessment/QuestionRunner'
+ import AssessmentResults from '../components/assessment/AssessmentResults'
+-import { roles, departments, getCxQuestions, sectionMeta, sampleProfile, sampleAnswers, CX_SCREEN_COPY } from '../data/cxAssessment.js'
++import { roles, departments, getCxQuestions, migrateCxProgress, sectionMeta, sampleProfile, sampleAnswers, CX_SCREEN_COPY } from '../data/cxAssessment.js'
+ 
+ const ACCENT = ACCENTS.cx
+ 
+@@ -19,7 +19,7 @@ export default function CxAssessment() {
+ 
+   // Progress is saved while answering, so "Save and exit" resumes at the same question.
+   const { step, setStep, profile, setProfile, answers, setAnswers, qIndex, setQIndex, resumed, setResumed, startOver } =
+-    useAssessmentProgress('cx', isSample ? { profile: sampleProfile, answers: sampleAnswers } : null)
++    useAssessmentProgress('cx', isSample ? { profile: sampleProfile, answers: sampleAnswers } : null, migrateCxProgress)
+   usePageTitle('CX Maturity Assessment | Radiant AI')
+ 
+   useEffect(() => { window.scrollTo(0, 0) }, [step])
+diff --git a/outputs/ai-landing-v1/src/utils/assessmentProgress.js b/outputs/ai-landing-v1/src/utils/assessmentProgress.js
+index 68b1fe1..e2e9dd3 100644
+--- a/outputs/ai-landing-v1/src/utils/assessmentProgress.js
++++ b/outputs/ai-landing-v1/src/utils/assessmentProgress.js
+@@ -7,15 +7,18 @@ import { useState, useEffect } from 'react'
+  * screens. Storage can be unavailable (private mode, blocked site data), so
+  * every access is guarded and the flow works without it.
+  */
+-// Bump a kind's version when its question IDs change, so stale progress
+-// saved against the old IDs isn't resumed (CX v2 renamed every item).
++// Bump a kind's version only when saved progress can't be carried forward
++// (CX v2 renamed every item). Smaller ID changes go through the page's
++// `migrate` function instead, so people keep their place.
+ const VERSION = { cx: 'v2' }
+ const keyFor = (kind) => `radiant-assessment-progress-${kind}${VERSION[kind] ? `-${VERSION[kind]}` : ''}`
+ 
+-function read(kind) {
++function read(kind, migrate) {
+   try {
+     const raw = window.localStorage.getItem(keyFor(kind))
+-    const data = raw ? JSON.parse(raw) : null
++    let data = raw ? JSON.parse(raw) : null
++    if (!(data && data.step === 'questions' && data.profile)) return null
++    if (migrate) data = migrate(data)
+     return data && data.step === 'questions' && data.profile ? data : null
+   } catch { return null }
+ }
+@@ -26,9 +29,9 @@ function clear(kind) {
+   try { window.localStorage.removeItem(keyFor(kind)) } catch { /* storage unavailable */ }
+ }
+ 
+-export function useAssessmentProgress(kind, sample) {
++export function useAssessmentProgress(kind, sample, migrate) {
+   // Read once on mount; a sample view never touches saved progress.
+-  const [saved] = useState(() => (sample ? null : read(kind)))
++  const [saved] = useState(() => (sample ? null : read(kind, migrate)))
+ 
+   const [step, setStep] = useState(sample ? 'results' : saved ? 'questions' : 'profile')
+   const [profile, setProfile] = useState(sample ? sample.profile : saved?.profile || null)
+diff --git a/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx b/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
+index d47b82f..8b0cec9 100644
+--- a/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
++++ b/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
+@@ -362,5 +362,5 @@ export async function getCxReportPdfBase64({ profile = {}, answers = {} }) {
+   let bin = ''
+   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+   const safe = (profile.companyName || profile.fullName || 'Radiant').replace(/[^a-z0-9]+/gi, '-')
+-  return { base64: btoa(bin), filename: `CX-Maturity-Assessment-Executive-${safe}.pdf` }
++  return { base64: btoa(bin), filename: `CX-Maturity-Assessment-${roleLabel(profile.role)}-${safe}.pdf` }
+ }

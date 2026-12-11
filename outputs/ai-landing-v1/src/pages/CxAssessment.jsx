@@ -9,7 +9,7 @@ import { ACCENTS } from '../theme/tokens'
 import ProfileForm from '../components/assessment/ProfileForm'
 import QuestionRunner from '../components/assessment/QuestionRunner'
 import AssessmentResults from '../components/assessment/AssessmentResults'
-import { roles, departments, getCxQuestions, sectionMeta, sampleProfile, sampleAnswers, CX_SCREEN_COPY } from '../data/cxAssessment.js'
+import { roles, departments, getCxQuestions, migrateCxProgress, sectionMeta, sampleProfile, sampleAnswers, CX_SCREEN_COPY } from '../data/cxAssessment.js'
 
 const ACCENT = ACCENTS.cx
 
@@ -19,7 +19,7 @@ export default function CxAssessment() {
 
   // Progress is saved while answering, so "Save and exit" resumes at the same question.
   const { step, setStep, profile, setProfile, answers, setAnswers, qIndex, setQIndex, resumed, setResumed, startOver } =
-    useAssessmentProgress('cx', isSample ? { profile: sampleProfile, answers: sampleAnswers } : null)
+    useAssessmentProgress('cx', isSample ? { profile: sampleProfile, answers: sampleAnswers } : null, migrateCxProgress)
   usePageTitle('CX Maturity Assessment | Radiant AI')
 
   useEffect(() => { window.scrollTo(0, 0) }, [step])

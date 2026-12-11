@@ -1,0 +1,4 @@
+outputs/ai-landing-v1/src/data/cxAssessment.js
+outputs/ai-landing-v1/src/pages/CxAssessment.jsx
+outputs/ai-landing-v1/src/utils/assessmentProgress.js
+outputs/ai-landing-v1/src/utils/cxReportPdf.jsx

@@ -7,15 +7,18 @@ import { useState, useEffect } from 'react'
  * screens. Storage can be unavailable (private mode, blocked site data), so
  * every access is guarded and the flow works without it.
  */
-// Bump a kind's version when its question IDs change, so stale progress
-// saved against the old IDs isn't resumed (CX v2 renamed every item).
+// Bump a kind's version only when saved progress can't be carried forward
+// (CX v2 renamed every item). Smaller ID changes go through the page's
+// `migrate` function instead, so people keep their place.
 const VERSION = { cx: 'v2' }
 const keyFor = (kind) => `radiant-assessment-progress-${kind}${VERSION[kind] ? `-${VERSION[kind]}` : ''}`
 
-function read(kind) {
+function read(kind, migrate) {
   try {
     const raw = window.localStorage.getItem(keyFor(kind))
-    const data = raw ? JSON.parse(raw) : null
+    let data = raw ? JSON.parse(raw) : null
+    if (!(data && data.step === 'questions' && data.profile)) return null
+    if (migrate) data = migrate(data)
     return data && data.step === 'questions' && data.profile ? data : null
   } catch { return null }
 }
@@ -26,9 +29,9 @@ function clear(kind) {
   try { window.localStorage.removeItem(keyFor(kind)) } catch { /* storage unavailable */ }
 }
 
-export function useAssessmentProgress(kind, sample) {
+export function useAssessmentProgress(kind, sample, migrate) {
   // Read once on mount; a sample view never touches saved progress.
-  const [saved] = useState(() => (sample ? null : read(kind)))
+  const [saved] = useState(() => (sample ? null : read(kind, migrate)))
 
   const [step, setStep] = useState(sample ? 'results' : saved ? 'questions' : 'profile')
   const [profile, setProfile] = useState(sample ? sample.profile : saved?.profile || null)

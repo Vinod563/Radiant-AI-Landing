@@ -1,0 +1,13 @@
+outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
+outputs/ai-landing-v1/src/components/assessment/AssessmentResults.jsx
+outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
+outputs/ai-landing-v1/src/components/assessment/ScoreBars.jsx
+outputs/ai-landing-v1/src/components/assessment/StageReveal.jsx
+outputs/ai-landing-v1/src/components/assessment/WhatAILeadersDo.jsx
+outputs/ai-landing-v1/src/data/cxAssessment.js
+outputs/ai-landing-v1/src/data/cxReportEditorial.js
+outputs/ai-landing-v1/src/pages/Chat.jsx
+outputs/ai-landing-v1/src/pages/CxAssessment.jsx
+outputs/ai-landing-v1/src/utils/assessmentProgress.js
+outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
+outputs/ai-landing-v1/src/utils/emailSafeReport.js

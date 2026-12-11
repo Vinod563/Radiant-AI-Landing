@@ -1,0 +1,147 @@
+PASS  Hero: "Lead With Experience" card present
+PASS  Hero CX card copy  — Lead With Experience Find the friction. Fix the journey. A short diagnostic across strategy, insight, design, and accountability. You get your CX stage, your gaps, and the moves that lift loyalty fastest. See how your CX measures up
+PASS  Hero: 3 persona cards side by side at desktop
+PASS  No Leadership section (#leadership) on homepage
+PASS  No "Leadership" link in header nav
+PASS  Header CTA reads "Assess Your AI and CX Readiness" and targets /#assessment
+PASS  Header CTA smooth-scrolls to the assessment section on the homepage  — section top=72px
+PASS  Assessment section lists both AI and CX assessments
+PASS  Assessment section shows updated CX card (new description, 10-12 min)  — CX maturity. No signup. A prioritized read on where you are, where the gaps are, and which moves produce the fastest results. Zero Guided Insight Operational Proactive Full Benchmark against industry leaders Identify your biggest gaps Get a prioritized roadmap Receive your score in minutes AI MATURI
+FAIL  axe WCAG 2.1 AA: homepage  — button-name(2), color-contrast(8), label-content-name-mismatch(1), scrollable-region-focusable(1), svg-img-alt(4)
+PASS  Hero CX card opens /assessment/cx at the profile step
+PASS  tablet: homepage has no horizontal overflow  — overflow=0px
+PASS  mobile: homepage has no horizontal overflow  — overflow=0px
+PASS  mobile: menu shows the AI and CX CTA
+PASS  mobile: menu CTA scrolls to the assessment section  — top=72px
+PASS  CX / Executive / desktop: tab title  — CX Maturity Assessment | Radiant AI
+PASS  axe WCAG 2.1 AA: cx profile  — 0 violations
+PASS  axe WCAG 2.1 AA: cx question  — 0 violations
+PASS  CX / Executive / desktop: answered 13 questions  — 13 (expected 13)
+PASS  CX / Executive / desktop: each question has 5 answer options + Don't know, Next disabled until answered, one h1, progressbar
+PASS  CX / Executive / desktop: results page  — CX MATURITY ASSESSMENT: YOUR RESULTS
+PASS  CX / Executive / desktop: results show a stage and all four dimension scores
+PASS  CX / Executive / desktop: removed "What your scores say" card is not on the results page
+PASS  CX / Executive / desktop: Results Check reading shown
+PASS  axe WCAG 2.1 AA: cx results  — 0 violations
+PASS  CX / Executive / desktop: report form pre-filled from profile
+PASS  axe WCAG 2.1 AA: cx report form  — 0 violations
+PASS  CX / Executive / desktop: report API responded 200  — 200
+PASS  CX / Executive / desktop: 2 emails sent (respondent + team)  — 2
+PASS  CX / Executive / desktop: respondent email To = respondent only  — To=qa.cx.executive@example.com Cc=
+PASS  CX / Executive / desktop: respondent email BCC = approved list  — BCC=elizabeth.holland@radiant.digital, lam.huynh@radiant.digital
+PASS  CX / Executive / desktop: BCC not exposed in headers
+PASS  CX / Executive / desktop: respondent subject  — Your CX Maturity report from Radiant Digital
+PASS  CX / Executive / desktop: From = MAIL_FROM
+PASS  CX / Executive / desktop: PDF attached
+PASS  CX / Executive / desktop: sent over STARTTLS
+PASS  CX / Executive / desktop: PDF has the "Dimension by dimension" findings
+PASS  CX / Executive / desktop: PDF findings cover all four dimensions with a reading  — 4 readings
+PASS  CX / Executive / desktop: PDF names the focus area(s) up front
+PASS  CX / Executive / desktop: PDF no longer has the old "Considerations to watch" block
+PASS  CX / Executive / desktop: PDF action plan is 60-day
+PASS  CX / Executive / desktop: team email To = connect@ + hello@  — connect@radiant.digital, hello@radiant.digital
+PASS  CX / Executive / desktop: team email CC = approved list  — deena.bhattacharjee@radiant.digital, elizabeth.holland@radiant.digital, lam.huynh@radiant.digital, tushar.hande@radiant.digital
+PASS  CX / Executive / desktop: team subject  — New CX Maturity lead — QA Executive
+PASS  CX / Executive / desktop: team email carries lead details + PDF
+PASS  CX / Executive / desktop: on-page confirmation shows the email address
+PASS  CX / Practitioner / desktop: tab title  — CX Maturity Assessment | Radiant AI
+PASS  CX / Practitioner / desktop: answered 12 questions  — 12 (expected 12)
+PASS  CX / Practitioner / desktop: each question has 5 answer options + Don't know, Next disabled until answered, one h1, progressbar
+PASS  CX / Practitioner / desktop: results page  — CX MATURITY ASSESSMENT: YOUR RESULTS
+PASS  CX / Practitioner / desktop: results show a stage and all four dimension scores
+PASS  CX / Practitioner / desktop: removed "What your scores say" card is not on the results page
+PASS  CX / Practitioner / desktop: report form pre-filled from profile
+PASS  CX / Practitioner / desktop: report API responded 200  — 200
+PASS  CX / Practitioner / desktop: 2 emails sent (respondent + team)  — 2
+PASS  CX / Practitioner / desktop: respondent email To = respondent only  — To=qa.cx.practitioner@example.com Cc=
+PASS  CX / Practitioner / desktop: respondent email BCC = approved list  — BCC=elizabeth.holland@radiant.digital, lam.huynh@radiant.digital
+PASS  CX / Practitioner / desktop: BCC not exposed in headers
+PASS  CX / Practitioner / desktop: respondent subject  — Your CX Maturity report from Radiant Digital
+PASS  CX / Practitioner / desktop: From = MAIL_FROM
+PASS  CX / Practitioner / desktop: PDF attached
+PASS  CX / Practitioner / desktop: sent over STARTTLS
+PASS  CX / Practitioner / desktop: PDF has the "Dimension by dimension" findings
+PASS  CX / Practitioner / desktop: PDF findings cover all four dimensions with a reading  — 4 readings
+PASS  CX / Practitioner / desktop: PDF names the focus area(s) up front
+PASS  CX / Practitioner / desktop: PDF no longer has the old "Considerations to watch" block
+PASS  CX / Practitioner / desktop: PDF action plan is 60-day
+PASS  CX / Practitioner / desktop: team email To = connect@ + hello@  — connect@radiant.digital, hello@radiant.digital
+PASS  CX / Practitioner / desktop: team email CC = approved list  — deena.bhattacharjee@radiant.digital, elizabeth.holland@radiant.digital, lam.huynh@radiant.digital, tushar.hande@radiant.digital
+PASS  CX / Practitioner / desktop: team subject  — New CX Maturity lead — QA Practitioner
+PASS  CX / Practitioner / desktop: team email carries lead details + PDF
+PASS  CX / Practitioner / desktop: on-page confirmation shows the email address
+PASS  AI / Executive / desktop: tab title  — AI Maturity Assessment | Radiant AI
+PASS  axe WCAG 2.1 AA: ai profile  — 0 violations
+PASS  axe WCAG 2.1 AA: ai question  — 0 violations
+PASS  AI / Executive / desktop: answered 12 questions  — 12 (expected 12)
+PASS  AI / Executive / desktop: each question has 5 answer options, Next disabled until answered, one h1, progressbar
+PASS  AI / Executive / desktop: results page  — AI MATURITY ASSESSMENT: YOUR RESULTS
+PASS  axe WCAG 2.1 AA: ai results  — 0 violations
+PASS  AI / Executive / desktop: report form pre-filled from profile
+PASS  axe WCAG 2.1 AA: ai report form  — 0 violations
+PASS  AI / Executive / desktop: report API responded 200  — 200
+PASS  AI / Executive / desktop: 2 emails sent (respondent + team)  — 2
+PASS  AI / Executive / desktop: respondent email To = respondent only  — To=qa.ai.executive@example.com Cc=
+PASS  AI / Executive / desktop: respondent email BCC = approved list  — BCC=alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital
+PASS  AI / Executive / desktop: BCC not exposed in headers
+PASS  AI / Executive / desktop: respondent subject  — Your AI Maturity report from Radiant Digital
+PASS  AI / Executive / desktop: From = MAIL_FROM
+PASS  AI / Executive / desktop: PDF attached
+PASS  AI / Executive / desktop: sent over STARTTLS
+PASS  AI / Executive / desktop: team email To = connect@ + hello@  — connect@radiant.digital, hello@radiant.digital
+PASS  AI / Executive / desktop: team email CC = approved list  — alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital
+PASS  AI / Executive / desktop: team subject  — New AI Maturity lead — QA Executive
+PASS  AI / Executive / desktop: team email carries lead details + PDF
+PASS  AI / Executive / desktop: on-page confirmation shows the email address
+PASS  CX / Practitioner / mobile: tab title  — CX Maturity Assessment | Radiant AI
+PASS  CX / Practitioner / mobile: answered 12 questions  — 12 (expected 12)
+PASS  CX / Practitioner / mobile: each question has 5 answer options + Don't know, Next disabled until answered, one h1, progressbar
+PASS  CX / Practitioner / mobile: results page  — CX MATURITY ASSESSMENT: YOUR RESULTS
+PASS  CX / Practitioner / mobile: results show a stage and all four dimension scores
+PASS  CX / Practitioner / mobile: removed "What your scores say" card is not on the results page
+PASS  CX / Practitioner / mobile: report form pre-filled from profile
+PASS  CX / Practitioner / mobile: report API responded 200  — 200
+PASS  CX / Practitioner / mobile: 2 emails sent (respondent + team)  — 2
+PASS  CX / Practitioner / mobile: respondent email To = respondent only  — To=qa.cx.practitioner@example.com Cc=
+PASS  CX / Practitioner / mobile: respondent email BCC = approved list  — BCC=elizabeth.holland@radiant.digital, lam.huynh@radiant.digital
+PASS  CX / Practitioner / mobile: BCC not exposed in headers
+PASS  CX / Practitioner / mobile: respondent subject  — Your CX Maturity report from Radiant Digital
+PASS  CX / Practitioner / mobile: From = MAIL_FROM
+PASS  CX / Practitioner / mobile: PDF attached
+PASS  CX / Practitioner / mobile: sent over STARTTLS
+PASS  CX / Practitioner / mobile: PDF has the "Dimension by dimension" findings
+PASS  CX / Practitioner / mobile: PDF findings cover all four dimensions with a reading  — 4 readings
+PASS  CX / Practitioner / mobile: PDF names the focus area(s) up front
+PASS  CX / Practitioner / mobile: PDF no longer has the old "Considerations to watch" block
+PASS  CX / Practitioner / mobile: PDF action plan is 60-day
+PASS  CX / Practitioner / mobile: team email To = connect@ + hello@  — connect@radiant.digital, hello@radiant.digital
+PASS  CX / Practitioner / mobile: team email CC = approved list  — deena.bhattacharjee@radiant.digital, elizabeth.holland@radiant.digital, lam.huynh@radiant.digital, tushar.hande@radiant.digital
+PASS  CX / Practitioner / mobile: team subject  — New CX Maturity lead — QA Practitioner
+PASS  CX / Practitioner / mobile: team email carries lead details + PDF
+PASS  CX / Practitioner / mobile: on-page confirmation shows the email address
+PASS  AI / Executive / tablet: tab title  — AI Maturity Assessment | Radiant AI
+PASS  AI / Executive / tablet: answered 12 questions  — 12 (expected 12)
+PASS  AI / Executive / tablet: each question has 5 answer options, Next disabled until answered, one h1, progressbar
+PASS  AI / Executive / tablet: results page  — AI MATURITY ASSESSMENT: YOUR RESULTS
+PASS  AI / Executive / tablet: report form pre-filled from profile
+PASS  AI / Executive / tablet: report API responded 200  — 200
+PASS  AI / Executive / tablet: 2 emails sent (respondent + team)  — 2
+PASS  AI / Executive / tablet: respondent email To = respondent only  — To=qa.ai.executive@example.com Cc=
+PASS  AI / Executive / tablet: respondent email BCC = approved list  — BCC=alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital
+PASS  AI / Executive / tablet: BCC not exposed in headers
+PASS  AI / Executive / tablet: respondent subject  — Your AI Maturity report from Radiant Digital
+PASS  AI / Executive / tablet: From = MAIL_FROM
+PASS  AI / Executive / tablet: PDF attached
+PASS  AI / Executive / tablet: sent over STARTTLS
+PASS  AI / Executive / tablet: team email To = connect@ + hello@  — connect@radiant.digital, hello@radiant.digital
+PASS  AI / Executive / tablet: team email CC = approved list  — alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital
+PASS  AI / Executive / tablet: team subject  — New AI Maturity lead — QA Executive
+PASS  AI / Executive / tablet: team email carries lead details + PDF
+PASS  AI / Executive / tablet: on-page confirmation shows the email address
+PASS  axe WCAG 2.1 AA: assessment hub  — 0 violations
+PASS  Header CTA from another route lands on /#assessment and scrolls  — http://localhost:4173/#assessment top=72
+PASS  Chat: CX answer uses the new 4-dimension, role-tailored description
+PASS  Chat: CX assessment profile card appears with role choice  — arch, Design, Service Ops YOUR DETAILS Optional: add now or later Sector Organization size Department Start the assessment CONTINUE EXPLORING What makes Radiant Digital different? What have you already built? Show me proof, not promises. Who has worked with you and what did they achieve? Main menu
+PASS  No JavaScript errors in any page  — console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 ()
+
+144/145 checks passed

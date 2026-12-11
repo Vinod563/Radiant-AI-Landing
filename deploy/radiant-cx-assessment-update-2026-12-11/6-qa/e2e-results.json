@@ -1,0 +1,745 @@
+{
+  "base": "http://localhost:4173",
+  "at": "2026-12-11T08:12:15.636Z",
+  "results": [
+    {
+      "name": "Hero: \"Lead With Experience\" card present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Hero CX card copy",
+      "pass": true,
+      "detail": "Lead With Experience Find the friction. Fix the journey. A short diagnostic across strategy, insight, design, and accountability. You get your CX stage, your gaps, and the moves that lift loyalty fastest. See how your CX measures up"
+    },
+    {
+      "name": "Hero: 3 persona cards side by side at desktop",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "No Leadership section (#leadership) on homepage",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "No \"Leadership\" link in header nav",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Header CTA reads \"Assess Your AI and CX Readiness\" and targets /#assessment",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Header CTA smooth-scrolls to the assessment section on the homepage",
+      "pass": true,
+      "detail": "section top=72px"
+    },
+    {
+      "name": "Assessment section lists both AI and CX assessments",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Assessment section shows updated CX card (new description, 10-12 min)",
+      "pass": true,
+      "detail": "CX maturity. No signup. A prioritized read on where you are, where the gaps are, and which moves produce the fastest results. Zero Guided Insight Operational Proactive Full Benchmark against industry leaders Identify your biggest gaps Get a prioritized roadmap Receive your score in minutes AI MATURI"
+    },
+    {
+      "name": "axe WCAG 2.1 AA: homepage",
+      "pass": false,
+      "detail": "button-name(2), color-contrast(8), label-content-name-mismatch(1), scrollable-region-focusable(1), svg-img-alt(4)"
+    },
+    {
+      "name": "Hero CX card opens /assessment/cx at the profile step",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tablet: homepage has no horizontal overflow",
+      "pass": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "mobile: homepage has no horizontal overflow",
+      "pass": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "mobile: menu shows the AI and CX CTA",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: menu CTA scrolls to the assessment section",
+      "pass": true,
+      "detail": "top=72px"
+    },
+    {
+      "name": "CX / Executive / desktop: tab title",
+      "pass": true,
+      "detail": "CX Maturity Assessment | Radiant AI"
+    },
+    {
+      "name": "axe WCAG 2.1 AA: cx profile",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "axe WCAG 2.1 AA: cx question",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "CX / Executive / desktop: answered 13 questions",
+      "pass": true,
+      "detail": "13 (expected 13)"
+    },
+    {
+      "name": "CX / Executive / desktop: each question has 5 answer options + Don't know, Next disabled until answered, one h1, progressbar",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: results page",
+      "pass": true,
+      "detail": "CX MATURITY ASSESSMENT: YOUR RESULTS"
+    },
+    {
+      "name": "CX / Executive / desktop: results show a stage and all four dimension scores",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: removed \"What your scores say\" card is not on the results page",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: Results Check reading shown",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe WCAG 2.1 AA: cx results",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "CX / Executive / desktop: report form pre-filled from profile",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe WCAG 2.1 AA: cx report form",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "CX / Executive / desktop: report API responded 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "CX / Executive / desktop: 2 emails sent (respondent + team)",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "CX / Executive / desktop: respondent email To = respondent only",
+      "pass": true,
+      "detail": "To=qa.cx.executive@example.com Cc="
+    },
+    {
+      "name": "CX / Executive / desktop: respondent email BCC = approved list",
+      "pass": true,
+      "detail": "BCC=elizabeth.holland@radiant.digital, lam.huynh@radiant.digital"
+    },
+    {
+      "name": "CX / Executive / desktop: BCC not exposed in headers",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: respondent subject",
+      "pass": true,
+      "detail": "Your CX Maturity report from Radiant Digital"
+    },
+    {
+      "name": "CX / Executive / desktop: From = MAIL_FROM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: PDF attached",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: sent over STARTTLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: PDF has the \"Dimension by dimension\" findings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: PDF findings cover all four dimensions with a reading",
+      "pass": true,
+      "detail": "4 readings"
+    },
+    {
+      "name": "CX / Executive / desktop: PDF names the focus area(s) up front",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: PDF no longer has the old \"Considerations to watch\" block",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: PDF action plan is 60-day",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: team email To = connect@ + hello@",
+      "pass": true,
+      "detail": "connect@radiant.digital, hello@radiant.digital"
+    },
+    {
+      "name": "CX / Executive / desktop: team email CC = approved list",
+      "pass": true,
+      "detail": "deena.bhattacharjee@radiant.digital, elizabeth.holland@radiant.digital, lam.huynh@radiant.digital, tushar.hande@radiant.digital"
+    },
+    {
+      "name": "CX / Executive / desktop: team subject",
+      "pass": true,
+      "detail": "New CX Maturity lead — QA Executive"
+    },
+    {
+      "name": "CX / Executive / desktop: team email carries lead details + PDF",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Executive / desktop: on-page confirmation shows the email address",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: tab title",
+      "pass": true,
+      "detail": "CX Maturity Assessment | Radiant AI"
+    },
+    {
+      "name": "CX / Practitioner / desktop: answered 12 questions",
+      "pass": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "name": "CX / Practitioner / desktop: each question has 5 answer options + Don't know, Next disabled until answered, one h1, progressbar",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: results page",
+      "pass": true,
+      "detail": "CX MATURITY ASSESSMENT: YOUR RESULTS"
+    },
+    {
+      "name": "CX / Practitioner / desktop: results show a stage and all four dimension scores",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: removed \"What your scores say\" card is not on the results page",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: report form pre-filled from profile",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: report API responded 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "CX / Practitioner / desktop: 2 emails sent (respondent + team)",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "CX / Practitioner / desktop: respondent email To = respondent only",
+      "pass": true,
+      "detail": "To=qa.cx.practitioner@example.com Cc="
+    },
+    {
+      "name": "CX / Practitioner / desktop: respondent email BCC = approved list",
+      "pass": true,
+      "detail": "BCC=elizabeth.holland@radiant.digital, lam.huynh@radiant.digital"
+    },
+    {
+      "name": "CX / Practitioner / desktop: BCC not exposed in headers",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: respondent subject",
+      "pass": true,
+      "detail": "Your CX Maturity report from Radiant Digital"
+    },
+    {
+      "name": "CX / Practitioner / desktop: From = MAIL_FROM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: PDF attached",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: sent over STARTTLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: PDF has the \"Dimension by dimension\" findings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: PDF findings cover all four dimensions with a reading",
+      "pass": true,
+      "detail": "4 readings"
+    },
+    {
+      "name": "CX / Practitioner / desktop: PDF names the focus area(s) up front",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: PDF no longer has the old \"Considerations to watch\" block",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: PDF action plan is 60-day",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: team email To = connect@ + hello@",
+      "pass": true,
+      "detail": "connect@radiant.digital, hello@radiant.digital"
+    },
+    {
+      "name": "CX / Practitioner / desktop: team email CC = approved list",
+      "pass": true,
+      "detail": "deena.bhattacharjee@radiant.digital, elizabeth.holland@radiant.digital, lam.huynh@radiant.digital, tushar.hande@radiant.digital"
+    },
+    {
+      "name": "CX / Practitioner / desktop: team subject",
+      "pass": true,
+      "detail": "New CX Maturity lead — QA Practitioner"
+    },
+    {
+      "name": "CX / Practitioner / desktop: team email carries lead details + PDF",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / desktop: on-page confirmation shows the email address",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: tab title",
+      "pass": true,
+      "detail": "AI Maturity Assessment | Radiant AI"
+    },
+    {
+      "name": "axe WCAG 2.1 AA: ai profile",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "axe WCAG 2.1 AA: ai question",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "AI / Executive / desktop: answered 12 questions",
+      "pass": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "name": "AI / Executive / desktop: each question has 5 answer options, Next disabled until answered, one h1, progressbar",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: results page",
+      "pass": true,
+      "detail": "AI MATURITY ASSESSMENT: YOUR RESULTS"
+    },
+    {
+      "name": "axe WCAG 2.1 AA: ai results",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "AI / Executive / desktop: report form pre-filled from profile",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe WCAG 2.1 AA: ai report form",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "AI / Executive / desktop: report API responded 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "AI / Executive / desktop: 2 emails sent (respondent + team)",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "AI / Executive / desktop: respondent email To = respondent only",
+      "pass": true,
+      "detail": "To=qa.ai.executive@example.com Cc="
+    },
+    {
+      "name": "AI / Executive / desktop: respondent email BCC = approved list",
+      "pass": true,
+      "detail": "BCC=alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital"
+    },
+    {
+      "name": "AI / Executive / desktop: BCC not exposed in headers",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: respondent subject",
+      "pass": true,
+      "detail": "Your AI Maturity report from Radiant Digital"
+    },
+    {
+      "name": "AI / Executive / desktop: From = MAIL_FROM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: PDF attached",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: sent over STARTTLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: team email To = connect@ + hello@",
+      "pass": true,
+      "detail": "connect@radiant.digital, hello@radiant.digital"
+    },
+    {
+      "name": "AI / Executive / desktop: team email CC = approved list",
+      "pass": true,
+      "detail": "alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital"
+    },
+    {
+      "name": "AI / Executive / desktop: team subject",
+      "pass": true,
+      "detail": "New AI Maturity lead — QA Executive"
+    },
+    {
+      "name": "AI / Executive / desktop: team email carries lead details + PDF",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / desktop: on-page confirmation shows the email address",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: tab title",
+      "pass": true,
+      "detail": "CX Maturity Assessment | Radiant AI"
+    },
+    {
+      "name": "CX / Practitioner / mobile: answered 12 questions",
+      "pass": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "name": "CX / Practitioner / mobile: each question has 5 answer options + Don't know, Next disabled until answered, one h1, progressbar",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: results page",
+      "pass": true,
+      "detail": "CX MATURITY ASSESSMENT: YOUR RESULTS"
+    },
+    {
+      "name": "CX / Practitioner / mobile: results show a stage and all four dimension scores",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: removed \"What your scores say\" card is not on the results page",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: report form pre-filled from profile",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: report API responded 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "CX / Practitioner / mobile: 2 emails sent (respondent + team)",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "CX / Practitioner / mobile: respondent email To = respondent only",
+      "pass": true,
+      "detail": "To=qa.cx.practitioner@example.com Cc="
+    },
+    {
+      "name": "CX / Practitioner / mobile: respondent email BCC = approved list",
+      "pass": true,
+      "detail": "BCC=elizabeth.holland@radiant.digital, lam.huynh@radiant.digital"
+    },
+    {
+      "name": "CX / Practitioner / mobile: BCC not exposed in headers",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: respondent subject",
+      "pass": true,
+      "detail": "Your CX Maturity report from Radiant Digital"
+    },
+    {
+      "name": "CX / Practitioner / mobile: From = MAIL_FROM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: PDF attached",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: sent over STARTTLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: PDF has the \"Dimension by dimension\" findings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: PDF findings cover all four dimensions with a reading",
+      "pass": true,
+      "detail": "4 readings"
+    },
+    {
+      "name": "CX / Practitioner / mobile: PDF names the focus area(s) up front",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: PDF no longer has the old \"Considerations to watch\" block",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: PDF action plan is 60-day",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: team email To = connect@ + hello@",
+      "pass": true,
+      "detail": "connect@radiant.digital, hello@radiant.digital"
+    },
+    {
+      "name": "CX / Practitioner / mobile: team email CC = approved list",
+      "pass": true,
+      "detail": "deena.bhattacharjee@radiant.digital, elizabeth.holland@radiant.digital, lam.huynh@radiant.digital, tushar.hande@radiant.digital"
+    },
+    {
+      "name": "CX / Practitioner / mobile: team subject",
+      "pass": true,
+      "detail": "New CX Maturity lead — QA Practitioner"
+    },
+    {
+      "name": "CX / Practitioner / mobile: team email carries lead details + PDF",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CX / Practitioner / mobile: on-page confirmation shows the email address",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: tab title",
+      "pass": true,
+      "detail": "AI Maturity Assessment | Radiant AI"
+    },
+    {
+      "name": "AI / Executive / tablet: answered 12 questions",
+      "pass": true,
+      "detail": "12 (expected 12)"
+    },
+    {
+      "name": "AI / Executive / tablet: each question has 5 answer options, Next disabled until answered, one h1, progressbar",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: results page",
+      "pass": true,
+      "detail": "AI MATURITY ASSESSMENT: YOUR RESULTS"
+    },
+    {
+      "name": "AI / Executive / tablet: report form pre-filled from profile",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: report API responded 200",
+      "pass": true,
+      "detail": "200"
+    },
+    {
+      "name": "AI / Executive / tablet: 2 emails sent (respondent + team)",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "AI / Executive / tablet: respondent email To = respondent only",
+      "pass": true,
+      "detail": "To=qa.ai.executive@example.com Cc="
+    },
+    {
+      "name": "AI / Executive / tablet: respondent email BCC = approved list",
+      "pass": true,
+      "detail": "BCC=alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital"
+    },
+    {
+      "name": "AI / Executive / tablet: BCC not exposed in headers",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: respondent subject",
+      "pass": true,
+      "detail": "Your AI Maturity report from Radiant Digital"
+    },
+    {
+      "name": "AI / Executive / tablet: From = MAIL_FROM",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: PDF attached",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: sent over STARTTLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: team email To = connect@ + hello@",
+      "pass": true,
+      "detail": "connect@radiant.digital, hello@radiant.digital"
+    },
+    {
+      "name": "AI / Executive / tablet: team email CC = approved list",
+      "pass": true,
+      "detail": "alek.nedelkovski@radiant.digital, lam.huynh@radiant.digital, vinod.mourya@radiant.digital"
+    },
+    {
+      "name": "AI / Executive / tablet: team subject",
+      "pass": true,
+      "detail": "New AI Maturity lead — QA Executive"
+    },
+    {
+      "name": "AI / Executive / tablet: team email carries lead details + PDF",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AI / Executive / tablet: on-page confirmation shows the email address",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe WCAG 2.1 AA: assessment hub",
+      "pass": true,
+      "detail": "0 violations"
+    },
+    {
+      "name": "Header CTA from another route lands on /#assessment and scrolls",
+      "pass": true,
+      "detail": "http://localhost:4173/#assessment top=72"
+    },
+    {
+      "name": "Chat: CX answer uses the new 4-dimension, role-tailored description",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Chat: CX assessment profile card appears with role choice",
+      "pass": true,
+      "detail": "arch, Design, Service Ops YOUR DETAILS Optional: add now or later Sector Organization size Department Start the assessment CONTINUE EXPLORING What makes Radiant Digital different? What have you already built? Show me proof, not promises. Who has worked with you and what did they achieve? Main menu"
+    },
+    {
+      "name": "No JavaScript errors in any page",
+      "pass": true,
+      "detail": "console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 () | console: Failed to load resource: the server responded with a status of 400 ()"
+    }
+  ],
+  "errors": [
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()",
+    "console: Failed to load resource: the server responded with a status of 400 ()"
+  ]
+}

@@ -23,6 +23,23 @@ import { RADIANT_LOGO_DARK } from './radiantLogo.js'
 const DIM_ICON = { Strategy: 'scale', Insight: 'magnifying_glass', Design: 'cycle_arrows', Culture: 'person_heart' }
 const roleLabel = (key) => roles.find(r => r.key === key)?.name || 'Executive'
 
+/** One dimension in "What We See": name, score, reading label, focus flag, paragraph. */
+function DimensionRead({ d, first = false }) {
+  return (
+    <View>
+      {!first && <View style={st.sectionRule} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+        <Icon name={DIM_ICON[d.key]} style={st.barIcon} />
+        <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 11.5, color: C.ink, flex: 1 }}>{clean(d.label)}</T>
+        <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 9.5, color: d.focus ? C.coral : C.muted }}>
+          {d.scored ? `${d.score.toFixed(1)} / 5   ·   ${d.title}${d.focus ? '   ·   Focus area' : ''}` : d.title}
+        </T>
+      </View>
+      <P>{d.scored ? d.body : 'Too few of this dimension\'s questions were answered to give a reading. Answering at least two of its three questions on a retake will add it.'}</P>
+    </View>
+  )
+}
+
 /* ── charts ───────────────────────────────────────────────────────────────── */
 function Ladder({ stageIndex }) {
   const heights = [0.40, 0.55, 0.70, 0.85, 1.0]
@@ -233,6 +250,7 @@ function ReportDoc({ profile, answers }) {
 
         {/* 04 WHAT WE SEE */}
         <Section id="see" minRoom={130}>
+          {/* Title, heading, intro and the first dimension move as one block, so the heading never sits alone at a page foot */}
           <View wrap={false}>
           <NumberedTitle num={num('see')}>What We See</NumberedTitle>
           {bench && <View style={st.statRow}>
@@ -242,21 +260,12 @@ function ReportDoc({ profile, answers }) {
           {bench && <View style={{ marginTop: SP.md }}>
             <Callout label={`${pos.groupLabel} · ${pos.stageRange}`} body={pos.meansText} />
           </View>}
-          </View>
           <TitleBlock eyebrow="Findings" mb={SP.md}>Dimension by dimension</TitleBlock>
           {readsIntro ? <P>{readsIntro}</P> : null}
-          {dimReads.map((d, i) => (
-            <View key={d.key} wrap={false}>
-              {i > 0 && <View style={st.sectionRule} />}
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                <Icon name={DIM_ICON[d.key]} style={st.barIcon} />
-                <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 11.5, color: C.ink, flex: 1 }}>{clean(d.label)}</T>
-                <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 9.5, color: d.focus ? C.coral : C.muted }}>
-                  {d.scored ? `${d.score.toFixed(1)} / 5   ·   ${d.title}${d.focus ? '   ·   Focus area' : ''}` : d.title}
-                </T>
-              </View>
-              <P>{d.scored ? d.body : 'Too few of this dimension\'s questions were answered to give a reading. Answering at least two of its three questions on a retake will add it.'}</P>
-            </View>
+          {dimReads.slice(0, 1).map(d => <DimensionRead key={d.key} d={d} first />)}
+          </View>
+          {dimReads.slice(1).map(d => (
+            <View key={d.key} wrap={false}><DimensionRead d={d} /></View>
           ))}
         </Section>
 
@@ -353,5 +362,5 @@ export async function getCxReportPdfBase64({ profile = {}, answers = {} }) {
   let bin = ''
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
   const safe = (profile.companyName || profile.fullName || 'Radiant').replace(/[^a-z0-9]+/gi, '-')
-  return { base64: btoa(bin), filename: `CX-Maturity-Assessment-Executive-${safe}.pdf` }
+  return { base64: btoa(bin), filename: `CX-Maturity-Assessment-${roleLabel(profile.role)}-${safe}.pdf` }
 }

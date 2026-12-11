@@ -1415,3 +1415,23 @@ Not corrected in this change: the fix would mean enlarging Prafull, which partly
 - PDF (`utils/cxReportPdf.jsx`) and email report (`utils/emailSafeReport.js`): "What We See" now shows all four dimensions in fixed order with score, reading label, focus-area flag and paragraph. It replaces the separate strengths list and considerations cards, so nothing is repeated.
 - Build: pass. Sample PDF + email generated and checked.
 - 2026-12-11: added focus-area opening line (`cxDimensionReadsIntro`) to "What We See" in PDF and email. Build: pass.
+
+### 2026-12-11 — CX v2 deployment package (for Mallikarjun)
+- **Action:** Built a website-only release on top of the 2026-11-12 release (614ad16 + its patch) + the 13 assessment source files changed since (bd72760..040aa60); Chat.jsx takes only the CX "Don't know" hint (case-study change left out). No backend, Apache or DB change. Leadership/case-study work stays excluded.
+- **Fix found in QA:** PDF "Dimension by dimension" heading could sit alone at the foot of a page; heading, intro and first dimension now kept together (`utils/cxReportPdf.jsx`, uncommitted in working branch, included in the package).
+- **Files:** deploy/radiant-cx-assessment-update-2026-12-11/ (+ .zip: README, CHANGE_SUMMARY, FILE_MANIFEST, DEPLOYMENT_CHECKLIST, 1-frontend/dist, 4-source patches, 6-qa), deploy/radiant-server-upload-2026-12-11.zip (public_html only)
+- **Verified:** release build OK; Playwright E2E 144/145 (5 full submissions through the release Node API to a local test mail server; routing, BCC, subjects, PDF content incl. new section and 60-day plan; axe 0 violations on all assessment screens). The one failure is the homepage axe findings, identical to the live 11-12 build. Delta patch reproduces the release source exactly.
+- **Status:** ✅ Package ready. Must confirm before go-live: the 11-12 release is what's live (README §1).
+
+## 2026-12-11: CX Maturity Assessment v2.0, step 2 (Practitioner track)
+- **Action:** Moved the Practitioner track to Beth's v2.0 draft (Nov 17, 2026). Both tracks now run on v2.
+- **Files:** outputs/ai-landing-v1/src/data/cxAssessment.js, src/utils/assessmentProgress.js, src/utils/cxReportPdf.jsx, src/pages/CxAssessment.jsx
+- **Changes:** Added S2P, S3P, I2P, D2P, D3P, C2P (v2 wording, tips, sources); practitioner list is now S1, S2P, S3P, I1, I2P, I3, D1, D2P, D3P, C1, C2P, C3 + R1, so practitioners get I3 (and its Stage 4 cap), C3 and the Results Check. Retired v1 items Q1–Q12P removed. Practitioner strength / foundational / development copy replaced with the v2 practitioner table. Saved progress kept: storage key unchanged (v2); progress saved by the live 2026-12-11 build with old practitioner IDs is carried to v2 IDs (`migrateCxProgress`, Q6P/Q12P dropped) and resumes at the first unanswered question. PDF filename now follows the track (was always "Executive").
+- **Verification:** Every practitioner question, option and tip matched word for word against the v2 draft (0 mismatches); node checks of I3 cap, Don't know, findings and next step; `npm run build` passes; Playwright walk of the practitioner track (desktop 1920x1080, mobile 375x667) shows all 13 items in order, results page renders, no page errors (only the pre-existing third-party pixel 400); practitioner PDF generated (9 pages, practitioner copy only). Screenshots: screenshots/{desktop,mobile}/cx-v2-pract-*.png
+- **Status:** Done. Packaged separately (next entry).
+
+### 2026-12-11 — CX Practitioner v2 deployment package (for Mallikarjun)
+- **Action:** Website-only release on top of the live 2026-12-11 CX v2 release. Rebuilt that release from 614ad16 + the 2026-11-12 patch + its 13 changed files (output byte-identical to the live package), then added the 4 practitioner source files. No backend, Apache or DB change.
+- **Files:** deploy/radiant-cx-practitioner-update-2026-12-11/ (+ .zip: README, CHANGE_SUMMARY, FILE_MANIFEST, DEPLOYMENT_CHECKLIST, 1-frontend/dist, 4-source, 6-qa), deploy/radiant-server-upload-2026-12-11-practitioner.zip (public_html only)
+- **Verified:** Playwright E2E 169/170 on the release build (5 full submissions via the release's Node API → STARTTLS test SMTP sink; practitioner v2 questions, practitioner-only PDF copy, PDF filename per track, resume of progress saved by the live build). Remaining failure = homepage axe findings, same as the previous run. Clean checkout of 614ad16 + the new baseline patch rebuilds byte-identical dist. Found: the previous package's baseline patch omitted files new in that release (its dist was correct); noted in the new README §7.
+- **Status:** ✅ Package ready.
