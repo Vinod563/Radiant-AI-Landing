@@ -1,0 +1,53 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# REFERENCE ONLY. Do NOT copy over the server's existing .htaccess / vhost.
+# Compare with what production already has and merge only what is missing.
+#
+# The site is a single-page app (React Router): /assessment, /assessment/ai,
+# /assessment/cx and /chat must all serve index.html. The report endpoint
+# POST /api/assessment-report must reach EITHER the Node API (Option A) OR the
+# PHP mailer (Option B). /api/chat and /api/contact always need the Node API.
+# Requires: mod_rewrite (+ mod_headers for caching; mod_proxy/mod_proxy_http for Option A)
+# ─────────────────────────────────────────────────────────────────────────────
+
+Options -MultiViews
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # ── Option B only (PHP mailer): send the report endpoint to PHP ──────────
+  # RewriteRule ^api/assessment-report/?$ api/assessment-report.php [L]
+
+  # ── Option A (Node API on 127.0.0.1:3001). Prefer ProxyPass in the vhost:
+  #      ProxyPass        /api/ http://127.0.0.1:3001/api/
+  #      ProxyPassReverse /api/ http://127.0.0.1:3001/api/
+  #    .htaccess equivalent (needs mod_proxy + mod_proxy_http):
+  # RewriteRule ^api/(.*)$ http://127.0.0.1:3001/api/$1 [P,L]
+
+  # Never SPA-fallback API paths (a missing API must return an error, not HTML)
+  RewriteRule ^api/ - [L]
+
+  # Serve real files and folders as-is
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Everything else -> the app
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # index.html must not be cached, or browsers keep loading old bundles
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  # Vite assets are content-hashed, safe to cache for a year
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
+
+# The report request body is a base64 PDF of up to ~4 MB.
+# Option A: Apache proxy has no limit by default; the Node API caps it at 4 MB.
+# Option B: PHP needs post_max_size >= 8M (the PHP default) and memory_limit >= 64M.
+# If LimitRequestBody is set anywhere for this site, it must be >= 5242880 for /api/assessment-report.

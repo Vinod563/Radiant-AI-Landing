@@ -1,0 +1,16 @@
+{
+    "name": "radiant-digital/assessment-mailer",
+    "description": "Emails AI / CX Maturity assessment reports (PHP port of the Node /api/assessment-report route)",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=7.4",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "phpmailer/phpmailer": "^6.9"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}

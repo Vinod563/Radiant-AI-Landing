@@ -1,0 +1,108 @@
+CX MATURITY ASSESSMENT UPDATE - UPLOAD STEPS (2026-12-11)
+=========================================================
+
+Zip to use: radiant-server-upload-cx-full-2026-12-11.zip
+
+This release changes only the website files. It does NOT change:
+  - backend/ (mailer.js and the rest)
+  - .env
+  - PM2: no restart needed
+  - .htaccess, admin, old, .well-known
+  - the database
+
+Time needed: about 15 minutes, plus 10 minutes of checks.
+
+
+STEP 1 - BACKUP (cPanel > File Manager > public_html)
+-----------------------------------------------------
+1. Select index.html and the assets folder.
+2. Click Compress, choose Zip, and name the file:
+     backup-before-cx-2026-12-11.zip
+3. Download the backup zip to your computer as well.
+
+
+STEP 2 - UPLOAD THE WEBSITE FILES
+---------------------------------
+1. Unzip radiant-server-upload-cx-full-2026-12-11.zip on your computer.
+   It contains a public_html folder and this file.
+2. Upload ALL 22 files from the zip's public_html/assets/ into the
+   server's public_html/assets/.
+   - If asked, choose Overwrite. 12 of the files already exist and are
+     identical.
+   - Do NOT delete any of the old files in assets/.
+3. Then replace public_html/index.html with the index.html from the zip.
+   Do this LAST: the site switches to the new version at that moment.
+
+Optional: the zip's images/, logos/, screenshots/, favicon.svg,
+cio-100-awards.png and hero-bg.mp4 are identical to what is already live.
+You can skip them.
+
+Don't touch .htaccess, admin, old, .well-known or anything in backend.
+
+
+STEP 3 - CHECK IT WORKS
+-----------------------
+Use a private/incognito window for each check.
+
+a) Version check
+   Open the site, right-click > View Page Source. The page should mention
+   "index-Bjgduy0q.js". If it shows an older name, clear the cache or CDN
+   (if there is one) and reload.
+
+b) Homepage
+   The page loads normally. The header button scrolls down to the
+   assessment section.
+
+c) Executive Assessment: open /assessment/cx and choose Executive
+   - 13 questions. The last one is titled "Results Check".
+   - Answers have NO numbers, and there is a "Don't know" option at the
+     end of each list.
+   - The results page shows the five-stage ladder and
+     "Scores by Dimension" with 4 bars.
+
+d) Practitioner Assessment: /assessment/cx > Practitioner
+   - 13 questions. Question 6 reads "Can you see where customers will
+     hit friction before they report it?"
+   - The results page looks like (c).
+
+e) Email report: do this once for Executive and once for Practitioner
+   - Click "Get full report" and use your own email address.
+   - The page should say "Your report is on its way".
+   - You should receive "Your CX Maturity report from Radiant Digital"
+     with a PDF attached. Its name is
+       CX-Maturity-Assessment-Executive-<company>.pdf
+     or the Practitioner equivalent.
+   - Page 5 of the PDF is titled "Dimension by dimension".
+   - The team copy ("New CX Maturity lead - <name>") goes to
+     connect@ and hello@radiant.digital.
+
+f) Nothing else broke
+   /assessment/ai, /chat, and the contact form still work as before.
+
+Note: anyone who was halfway through the CX assessment will start it
+again from the beginning. This is expected.
+
+
+IF THE EMAIL CHECK (3e) FAILS
+-----------------------------
+This release does not touch email. A failure means the backend was
+already in that state before today. Please don't change any backend
+files.
+Send a screenshot of the message shown on the page, plus the output of:
+     pm2 logs <backend name> --lines 50
+(Use the same way of running pm2 that worked last time.)
+The rest of the update can stay live in the meantime.
+
+
+ROLLBACK (only if something is wrong)
+-------------------------------------
+Put back the old public_html/index.html from
+backup-before-cx-2026-12-11.zip. The old assets files are still on the
+server, so this alone brings back the previous version straight away.
+Nothing else needs undoing.
+
+
+AFTER ONE WEEK (optional cleanup)
+---------------------------------
+Old files in public_html/assets/ that are not among the 22 new files can
+be deleted. If unsure, leave them: they do no harm.

@@ -1,0 +1,26 @@
+ServerRoot "/usr"
+Listen 127.0.0.1:8088
+PidFile "/private/tmp/claude-502/s/253754393411/scratchpad/apache/httpd.pid"
+DefaultRuntimeDir "/private/tmp/claude-502/s/253754393411/scratchpad/apache"
+Mutex file:/private/tmp/claude-502/s/253754393411/scratchpad/apache default
+LoadModule mpm_event_module libexec/apache2/mod_mpm_event.so
+LoadModule unixd_module libexec/apache2/mod_unixd.so
+LoadModule authz_core_module libexec/apache2/mod_authz_core.so
+LoadModule authz_host_module libexec/apache2/mod_authz_host.so
+LoadModule dir_module libexec/apache2/mod_dir.so
+LoadModule mime_module libexec/apache2/mod_mime.so
+LoadModule log_config_module libexec/apache2/mod_log_config.so
+LoadModule rewrite_module libexec/apache2/mod_rewrite.so
+LoadModule headers_module libexec/apache2/mod_headers.so
+LoadModule proxy_module libexec/apache2/mod_proxy.so
+LoadModule proxy_http_module libexec/apache2/mod_proxy_http.so
+TypesConfig /private/etc/apache2/mime.types
+ServerName 127.0.0.1
+ErrorLog "/private/tmp/claude-502/s/253754393411/scratchpad/apache/logs/error.log"
+LogFormat "%h \"%r\" %>s %b" short
+CustomLog "/private/tmp/claude-502/s/253754393411/scratchpad/apache/logs/access.log" short
+DocumentRoot "/private/tmp/claude-502/s/253754393411/scratchpad/site"
+<Directory "/private/tmp/claude-502/s/253754393411/scratchpad/site">
+  AllowOverride All
+  Require all granted
+</Directory>

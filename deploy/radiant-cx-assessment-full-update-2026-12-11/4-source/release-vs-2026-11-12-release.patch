@@ -1,0 +1,1863 @@
+diff --git a/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx b/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
+index 195408e..99c73f4 100644
+--- a/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
++++ b/outputs/ai-landing-v1/src/components/assessment/AssessmentQuestionCard.jsx
+@@ -7,7 +7,8 @@
+  *   card { kind, question, qIndex, total, answeredScore }
+  *   onAnswer(qIndex, score, label)
+  */
+-import { c, tone } from '../../theme/tokens'
++import { tone } from '../../theme/tokens'
++import { OptionMarker } from './QuestionRunner'
+ 
+ export default function AssessmentQuestionCard({ card, onAnswer }) {
+   const { question: q, qIndex, total, answeredScore } = card
+@@ -41,14 +42,11 @@ export default function AssessmentQuestionCard({ card, onAnswer }) {
+             <button key={opt.score} role="radio" aria-checked={active}
+               disabled={answered}
+               onClick={() => { if (!answered) onAnswer(qIndex, opt.score, opt.label) }}
+-              className={`rd-option w-full text-left flex items-center gap-3.5 rounded-xl px-4 py-3 transition-all duration-200 min-h-[48px] ${answered ? 'cursor-default' : 'hover:-translate-y-px'} ${answered && !active ? 'opacity-40' : ''}`}
++              className={`rd-option w-full text-left flex items-center gap-3.5 rounded-xl px-4 py-3 transition-all duration-200 min-h-[48px] ${answered ? 'cursor-default' : 'hover:-translate-y-px'} ${answered && !active ? 'opacity-40' : ''} ${opt.dontKnow ? '!mt-4' : ''}`}
+               style={{ '--opt-accent': accent }}
+             >
+-              <span className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-display font-bold leading-none"
+-                style={{ background: active ? accent : c('surface-2'), color: active ? c('on-accent') : c('text-secondary') }}>
+-                {opt.score}
+-              </span>
+-              <span className={`text-base leading-relaxed ${active ? 'text-ink font-medium' : 'text-text-primary'}`}>{opt.label}</span>
++              <OptionMarker active={active} accent={accent} label={q.hideScores ? null : opt.score} />
++              <span className={`text-base leading-relaxed ${opt.dontKnow ? 'italic' : ''} ${active ? 'text-ink font-medium' : 'text-text-primary'}`}>{opt.label}</span>
+             </button>
+           )
+         })}
+@@ -56,14 +54,16 @@ export default function AssessmentQuestionCard({ card, onAnswer }) {
+ 
+       {/* Context below the options so the question and answers read together */}
+       {q.context && (
+-        <p className="text-text-secondary text-sm leading-relaxed mt-4 max-w-2xl">
+-          <span className="font-semibold text-ink">Why this matters: </span>{q.context}
+-        </p>
++        <div className="text-text-secondary text-sm leading-relaxed mt-4 max-w-2xl">
++          <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
++        </div>
+       )}
+ 
+       {!answered && (
+         <p className="text-text-secondary text-[13px] mt-3">
+-          Tap an option above, or reply with the number ({q.options.map(o => o.score).join('/')}) or the answer text.
++          {q.hideScores
++            ? "Tap an option above, or reply with the answer text. If you're not sure, choose Don't know."
++            : <>Tap an option above, or reply with the number ({q.options.map(o => o.score).join('/')}) or the answer text.</>}
+         </p>
+       )}
+     </div>
+diff --git a/outputs/ai-landing-v1/src/components/assessment/AssessmentResults.jsx b/outputs/ai-landing-v1/src/components/assessment/AssessmentResults.jsx
+index d712064..45e1e58 100644
+--- a/outputs/ai-landing-v1/src/components/assessment/AssessmentResults.jsx
++++ b/outputs/ai-landing-v1/src/components/assessment/AssessmentResults.jsx
+@@ -1,6 +1,6 @@
+ import { useMemo, useState, useRef } from 'react'
+ import { motion, AnimatePresence } from 'framer-motion'
+-import { FileText, X } from 'lucide-react'
++import { FileText, X, Info, ArrowLeft } from 'lucide-react'
+ import StageReveal from './StageReveal'
+ import ScoreBars from './ScoreBars'
+ import { STAGES as AI_STAGES } from './MaturityStaircase'
+@@ -15,8 +15,9 @@ import { suggestedNextSteps } from '../../data/reportEditorial.js'
+ import {
+   getCxQuestions, scoreCx, buildCxFindings, recommendCxNextStep, cxPositioningRead,
+   sections as cxSections, departments as cxDepartments, STAGE_LADDER as CX_STAGES, TOTAL_STAGES as CX_TOTAL, CX_POSITION_CLUSTERS,
++  CX_SCREEN_COPY, CX_BENCHMARKS_ENABLED,
+ } from '../../data/cxAssessment.js'
+-import { cxSuggestedNextSteps, CX_LEADER_CONTENT } from '../../data/cxReportEditorial.js'
++import { cxSuggestedNextSteps, CX_EMBEDDED_CONTENT, CX_EMBEDDED_TITLE } from '../../data/cxReportEditorial.js'
+ 
+ // Lead-form copy per assessment (the CX list mirrors the AI one).
+ const LEAD_BULLETS = {
+@@ -30,7 +31,6 @@ const LEAD_BULLETS = {
+     'Full findings: your strengths and gaps across all four CX dimensions',
+     'Radiant Digital\'s strategic read, editorial perspective on your stage',
+     'One prioritized next step, with a 60-day sprint plan',
+-    'Competitive positioning vs. CX leaders',
+   ],
+ }
+ 
+@@ -38,8 +38,9 @@ const LEAD_BULLETS = {
+  * AssessmentResults: shared results component for both AI Maturity and CX Maturity.
+  *
+  * FREE preview (visible to all):
+- *   Both: StageReveal (with inline stage staircase) → ScoreBars → GartnerPositioningView → WhatAILeadersDo → gate
+- *   (CX passes its own stages, dimensions, positioning read, and leader content)
++ *   AI: StageReveal (with inline stage staircase) → ScoreBars → GartnerPositioningView → WhatAILeadersDo → gate
++ *   CX: StageReveal → cap note → ScoreBars → Results Check + notes → "What Embedded organizations do" → gate.
++ *       The positioning chart is off until benchmark data exists (CX_BENCHMARKS_ENABLED).
+  *
+  * GATED (unlocked after lead form):
+  *   - PDF generated client-side and downloaded immediately (primary, guaranteed delivery,
+@@ -51,9 +52,10 @@ const LEAD_BULLETS = {
+  *     *can* attach files.
+  *   - "View report online" still opens the richer in-app HTMLReportViewer modal as a bonus.
+  *
+- * Props: kind ('ai'|'cx'), profile, answers
++ * Props: kind ('ai'|'cx'), profile, answers,
++ *        onReviewAnswers (CX, optional): go back to the questions when no stage can be shown
+  */
+-export default function AssessmentResults({ kind, profile, answers, headingAs: Heading = 'h1' }) {
++export default function AssessmentResults({ kind, profile, answers, headingAs: Heading = 'h1', onReviewAnswers }) {
+   const isAi = kind === 'ai'
+   const ACCENT = isAi ? ACCENTS.ai : ACCENTS.cx
+ 
+@@ -80,9 +82,11 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+       }
+     }
+     const scored = scoreCx(answers, getCxQuestions(profile.role))
++    // Fewer than 9 of 12 answered: no stage, only dimension results (v2 rule 4)
++    if (!scored.stage) return { ...scored, withheld: true }
+     return {
+       ...scored,
+-      findings: buildCxFindings(scored.sectionAverages),
++      findings: buildCxFindings(scored.sectionAverages, profile.role),
+       nextStep: recommendCxNextStep(scored.sectionAverages),
+       suggested: cxSuggestedNextSteps({ sectionAverages: scored.sectionAverages }),
+       positioning: cxPositioningRead({ sectionAverages: scored.sectionAverages, stageIndex: scored.stage.index }),
+@@ -90,7 +94,7 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+   }, [isAi, profile, answers])
+ 
+   const assessment = isAi ? 'AI Maturity' : 'CX Maturity'
+-  const headline = `Your result: Stage ${result.stage.index}, ${result.stage.name}.`
++  const headline = result.stage ? `Your result: Stage ${result.stage.index}, ${result.stage.name}.` : ''
+ 
+   // ── Report delivery (email-only) ──────────────────────────────────────────
+   // The full report is delivered by email as a well-formatted PDF (the vector
+@@ -140,6 +144,34 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+     department: profile?.department || '',
+   }
+ 
++  if (result.withheld) {
++    const SubHeading = Heading === 'h1' ? 'h2' : 'h3'
++    return (
++      <div className="space-y-5">
++        <Heading className="text-text-secondary text-[13px] font-display font-semibold uppercase tracking-wider no-print">
++          CX Maturity Assessment: Your Results
++        </Heading>
++        {/* In place of the stage card (fewer than 9 of 12 answered) */}
++        <div className="mag-card p-8 lg:p-10">
++          <span className="kicker mb-3">Your CX Maturity</span>
++          <SubHeading className="font-display font-bold text-ink text-xl lg:text-2xl mb-3">{CX_SCREEN_COPY.stageWithheldTitle}</SubHeading>
++          <p className="text-text-secondary text-base leading-relaxed">
++            {CX_SCREEN_COPY.stageWithheldBody(result.answeredCount, result.scoredTotal, result.minForStage)}
++          </p>
++          {onReviewAnswers && (
++            <button type="button" onClick={onReviewAnswers}
++              className="mt-6 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-display font-semibold transition-colors no-print"
++              style={{ background: alpha(ACCENT, 10), border: `1px solid ${alpha(ACCENT, 45)}`, color: ACCENT }}>
++              <ArrowLeft size={15} aria-hidden="true" /> Go back to the questions
++            </button>
++          )}
++        </div>
++        <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} notEnoughLabel={CX_SCREEN_COPY.notEnoughAnswers} />
++        <CxResultNotes result={result} accent={ACCENT} />
++      </div>
++    )
++  }
++
+   return (
+     <>
+       <div className="space-y-5">
+@@ -168,15 +200,21 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+           ? <StageReveal stage={result.stage} accent={ACCENT} stages={AI_STAGES} />
+           : <StageReveal stage={result.stage} accent={ACCENT} stages={CX_STAGES} kicker="Your CX Maturity"
+               note={result.stage.index < CX_TOTAL
+-                ? `Most organizations take 6-12 months to move from Stage ${result.stage.index} to Stage ${result.stage.index + 1}.`
++                ? '' // no time-to-next-stage claim without benchmark data (Beth, Dec 2026)
+                 : "You're at the top of the CX maturity curve: the focus now is sustaining and compounding the advantage."} />}
+ 
++        {/* CX stage cap (v2 §6): why the stage shown is below the score range */}
++        {!isAi && result.cap && <CxNote accent={ACCENT}>{result.cap.message}</CxNote>}
++
+         {/* Card 2: score breakdown */}
+         {isAi
+           ? <ScoreBars sectionAverages={result.sectionAverages} />
+-          : <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} />}
++          : <ScoreBars sectionAverages={result.sectionAverages} sections={cxSections} notEnoughLabel={CX_SCREEN_COPY.notEnoughAnswers} />}
+ 
+-        {/* Card 3: Gartner positioning */}
++        {/* CX: Results Check reading, Don't-know reliability note, single-respondent note */}
++        {!isAi && <CxResultNotes result={result} accent={ACCENT} />}
++
++        {/* Card 3: Gartner positioning (CX: only once benchmark data exists) */}
+         {isAi
+           ? <GartnerPositioningView
+               sectionAverages={result.sectionAverages}
+@@ -184,7 +222,7 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+               companyName={profile?.companyName || 'Your Organization'}
+               accent={ACCENT}
+             />
+-          : <GartnerPositioningView
++          : CX_BENCHMARKS_ENABLED && <GartnerPositioningView
+               sectionAverages={result.sectionAverages}
+               stageIndex={result.stage.index}
+               companyName={profile?.companyName || 'Your Organization'}
+@@ -194,11 +232,12 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+               subtitle="Where your organization sits relative to CX leaders and the broader market."
+             />}
+ 
+-        {/* Card 4: What leaders at the next stage do */}
++        {/* Card 4: AI: what leaders at the next stage do. CX: what the top stage looks like, no benchmark */}
+         {isAi
+           ? <WhatAILeadersDo currentIndex={result.stage.index} accent={ACCENT} />
+           : <WhatAILeadersDo currentIndex={result.stage.index} accent={ACCENT}
+-              content={CX_LEADER_CONTENT} kicker="What CX Leaders Do" maxStage={CX_TOTAL} />}
++              content={CX_EMBEDDED_CONTENT} kicker={CX_EMBEDDED_TITLE} maxStage={CX_TOTAL}
++              badge={`Stage ${CX_TOTAL} · ${CX_STAGES[CX_TOTAL - 1].name}`} />}
+ 
+         {/* ── LOCKED FULL REPORT (blurred → modal form → unlocked) ──────── */}
+         <div ref={gateRef} className="scroll-mt-24">
+@@ -265,3 +304,35 @@ export default function AssessmentResults({ kind, profile, answers, headingAs: H
+     </>
+   )
+ }
++
++/** A short highlighted note on the CX results screen. */
++function CxNote({ accent, children }) {
++  return (
++    <div className="flex items-start gap-2.5 rounded-xl px-4 py-3 bg-surface border border-line">
++      <Info size={14} aria-hidden="true" className="mt-0.5 flex-shrink-0" style={{ color: accent }} />
++      <p className="text-text-secondary text-sm leading-relaxed">{children}</p>
++    </div>
++  )
++}
++
++/**
++ * CX v2 §5–6: the Results Check reading (shown beside the stage, never part of
++ * the score), the low-confidence note for 3+ Don't know answers, and the
++ * always-shown single-respondent note.
++ */
++function CxResultNotes({ result, accent }) {
++  const rc = result.resultsCheck
++  return (
++    <div className="space-y-3">
++      {rc && (
++        <div className="mag-card p-8 lg:p-10">
++          <span className="kicker mb-3">Results Check</span>
++          <h3 className="font-display font-bold text-ink text-lg mb-2" style={{ color: accent }}>{rc.label}</h3>
++          <p className="text-text-secondary text-base leading-relaxed">{rc.message}</p>
++        </div>
++      )}
++      {result.lowConfidence && <CxNote accent={accent}>{CX_SCREEN_COPY.lowConfidenceNote}</CxNote>}
++      <CxNote accent={accent}>{CX_SCREEN_COPY.singleRespondentNote}</CxNote>
++    </div>
++  )
++}
+diff --git a/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx b/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
+index 518f333..390c167 100644
+--- a/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
++++ b/outputs/ai-landing-v1/src/components/assessment/QuestionRunner.jsx
+@@ -94,14 +94,11 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
+               return (
+                 <button key={opt.score} role="radio" aria-checked={active}
+                   onClick={() => { onAnswer(q.id, opt.score); setError(false) }}
+-                  className="rd-option w-full text-left flex items-center gap-4 rounded-xl px-5 py-4 transition-all duration-200 min-h-[48px]"
++                  className={`rd-option w-full text-left flex items-center gap-4 rounded-xl px-5 py-4 transition-all duration-200 min-h-[48px] ${opt.dontKnow ? '!mt-5' : ''}`}
+                   style={{ '--opt-accent': accent }}
+                 >
+-                  <span className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-display font-bold leading-none"
+-                    style={{ background: active ? accent : c('surface-2'), color: active ? c('on-accent') : c('text-secondary') }}>
+-                    {opt.score}
+-                  </span>
+-                  <span className={`text-base leading-relaxed ${active ? 'text-ink font-medium' : 'text-text-primary'}`}>{opt.label}</span>
++                  <OptionMarker active={active} accent={accent} label={q.hideScores ? null : opt.score} />
++                  <span className={`text-base leading-relaxed ${opt.dontKnow ? 'italic' : ''} ${active ? 'text-ink font-medium' : 'text-text-primary'}`}>{opt.label}</span>
+                 </button>
+               )
+             })}
+@@ -113,7 +110,9 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
+           {q.context && (
+             <div className="flex items-start gap-2.5 mt-6 rounded-xl px-4 py-3 bg-surface border border-line">
+               <Info size={14} aria-hidden="true" className="mt-0.5 flex-shrink-0" style={{ color: accent }} />
+-              <p className="text-text-secondary text-sm leading-relaxed"><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
++              <div className="text-text-secondary text-sm leading-relaxed">
++                <p><span className="font-semibold text-ink">Why this matters: </span>{q.context}</p>
++              </div>
+             </div>
+           )}
+         </motion.div>
+@@ -133,3 +132,24 @@ export default function QuestionRunner({ questions, answers, onAnswer, onComplet
+     </div>
+   )
+ }
++
++/**
++ * Option marker: the 1–5 score badge, or (when `label` is null, for CX where
++ * scores are hidden from respondents) a plain radio circle.
++ */
++export function OptionMarker({ active, accent, label }) {
++  if (label != null) {
++    return (
++      <span className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-display font-bold leading-none"
++        style={{ background: active ? accent : c('surface-2'), color: active ? c('on-accent') : c('text-secondary') }}>
++        {label}
++      </span>
++    )
++  }
++  return (
++    <span aria-hidden="true" className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
++      style={{ border: `2px solid ${active ? accent : c('border-strong')}` }}>
++      {active && <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent }} />}
++    </span>
++  )
++}
+diff --git a/outputs/ai-landing-v1/src/components/assessment/ScoreBars.jsx b/outputs/ai-landing-v1/src/components/assessment/ScoreBars.jsx
+index bec23f6..85a70b0 100644
+--- a/outputs/ai-landing-v1/src/components/assessment/ScoreBars.jsx
++++ b/outputs/ai-landing-v1/src/components/assessment/ScoreBars.jsx
+@@ -6,24 +6,29 @@ import { scoreBarStyle, sections as aiSections } from '../../data/aiAssessment.j
+  * Per-dimension score bars, shared by both assessments.
+  * Props: sectionAverages { [sectionKey]: number 0..5 }
+  *        sections [{ key, label }] (default: AI dimensions)
++ *        notEnoughLabel  shown instead of a score when a dimension's average is null
+  */
+-export default function ScoreBars({ sectionAverages, sections = aiSections }) {
++export default function ScoreBars({ sectionAverages, sections = aiSections, notEnoughLabel = 'Not enough answers' }) {
+   return (
+     <div className="mag-card p-8 lg:p-10">
+       <span className="kicker mb-6">Scores by Dimension</span>
+       <div className="space-y-6 mt-2">
+         {sections.map(s => {
++          // null = too few answers to score this dimension (CX v2: under 2 of 3)
++          const insufficient = sectionAverages[s.key] === null
+           const score = sectionAverages[s.key] || 0
+           const { color: rawColor, label } = scoreBarStyle(score)
+           const color = tone(rawColor)
+           const pct = (score / 5) * 100
+           return (
+-            <div key={s.key}>
++            <div key={s.key} className={insufficient ? 'opacity-60' : undefined}>
+               <div className="flex items-center justify-between mb-2">
+-                <span className="text-ink font-display font-semibold text-sm">{s.label}</span>
+-                <span className="text-xs font-semibold" style={{ color }}>
+-                  {score ? score.toFixed(1) : '-'} · {label}
+-                </span>
++                <span className={`font-display font-semibold text-sm ${insufficient ? 'text-text-muted' : 'text-ink'}`}>{s.label}</span>
++                {insufficient
++                  ? <span className="text-xs font-semibold text-text-muted">{notEnoughLabel}</span>
++                  : <span className="text-xs font-semibold" style={{ color }}>
++                      {score ? score.toFixed(1) : '-'} · {label}
++                    </span>}
+               </div>
+               <div className="h-2.5 rounded-full bg-track overflow-hidden">
+                 <motion.div className="h-full rounded-full"
+diff --git a/outputs/ai-landing-v1/src/components/assessment/StageReveal.jsx b/outputs/ai-landing-v1/src/components/assessment/StageReveal.jsx
+index 2712f80..53a7bac 100644
+--- a/outputs/ai-landing-v1/src/components/assessment/StageReveal.jsx
++++ b/outputs/ai-landing-v1/src/components/assessment/StageReveal.jsx
+@@ -17,7 +17,7 @@ import { c, tone, alpha } from '../../theme/tokens'
+  *   prefix  heading prefix; defaults to `Stage {index}`. Pass "" for none.
+  *   stages  optional [{ index, name, tagline }]: when present, render the staircase
+  *   noun    word used in the staircase footnote/aria ("Stage" for AI, "Level" for CX)
+- *   note    optional override for the staircase footnote text
++ *   note    optional override for the staircase footnote text ('' hides it)
+  *
+  * Stage states are distinguished by fill, border and weight. Every label stays at
+  * text-muted or stronger (≥4.5:1); dimming text with opacity failed AA.
+@@ -191,7 +191,7 @@ function Staircase({ stages, currentIndex, accent, noun = 'Stage', note }) {
+         })}
+       </div>
+ 
+-      <p className="text-text-muted text-xs mt-4 leading-relaxed">{footnote}</p>
++      {footnote && <p className="text-text-muted text-xs mt-4 leading-relaxed">{footnote}</p>}
+     </div>
+   )
+ }
+diff --git a/outputs/ai-landing-v1/src/components/assessment/WhatAILeadersDo.jsx b/outputs/ai-landing-v1/src/components/assessment/WhatAILeadersDo.jsx
+index d1052ba..969c4b3 100755
+--- a/outputs/ai-landing-v1/src/components/assessment/WhatAILeadersDo.jsx
++++ b/outputs/ai-landing-v1/src/components/assessment/WhatAILeadersDo.jsx
+@@ -164,8 +164,9 @@ export const LEADER_CONTENT = {
+  * Also used by the CX assessment, which passes its own `content` map (keyed by
+  * stage 1..maxStage), `kicker`, and `maxStage`. An entry may carry `statBadge`
+  * (numeric stat) or `benchmark` ({ label, body }, text-only callout), or neither.
++ * `badge` overrides the "Stage N Playbook" pill (CX shows the top stage).
+  */
+-export default function WhatAILeadersDo({ currentIndex = 1, accent: accentProp = '#91C46B', content: contentMap = LEADER_CONTENT, kicker = 'What AI Leaders Do', maxStage = 6 }) {
++export default function WhatAILeadersDo({ currentIndex = 1, accent: accentProp = '#91C46B', content: contentMap = LEADER_CONTENT, kicker = 'What AI Leaders Do', maxStage = 6, badge }) {
+   const accent = tone(accentProp)
+   const content = contentMap[currentIndex] || contentMap[maxStage]
+ 
+@@ -177,7 +178,7 @@ export default function WhatAILeadersDo({ currentIndex = 1, accent: accentProp =
+         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold flex-shrink-0"
+           style={{ background: alpha(accent, 9), color: accent, border: `1px solid ${alpha(accent, 30)}` }}>
+           <Zap size={10} aria-hidden="true" />
+-          Stage {Math.min(currentIndex + 1, maxStage)} Playbook
++          {badge || `Stage ${Math.min(currentIndex + 1, maxStage)} Playbook`}
+         </div>
+       </div>
+ 
+diff --git a/outputs/ai-landing-v1/src/data/cxAssessment.js b/outputs/ai-landing-v1/src/data/cxAssessment.js
+index 80ceb78..e1d28e6 100644
+--- a/outputs/ai-landing-v1/src/data/cxAssessment.js
++++ b/outputs/ai-landing-v1/src/data/cxAssessment.js
+@@ -2,10 +2,10 @@
+  * CX Maturity Assessment: data + scoring engine.
+  *
+  * Pure logic, no React. Mirrors aiAssessment.js so the CX flow runs through the
+- * same components. Questions, stages, scoring bands, findings and next steps are
+- * from radiant-cx-maturity-assessment.md (September 2026 draft); question stems
+- * and answer options were simplified and made sector-neutral in review.
+- * Role-adaptive: getCxQuestions(role) selects the 12 questions a respondent sees.
++ * same components. Both tracks, scoring rules, stage copy, caps, findings,
++ * next steps and the Results Check follow the Radiant CX Maturity Assessment
++ * v2.0 draft (Nov 17, 2026).
++ * Role-adaptive: getCxQuestions(role) selects the 12 scored questions (+ R1).
+  */
+ 
+ import { sectors, orgSizes, personalDomainBlocklist, scoreBarStyle } from './aiAssessment.js'
+@@ -35,280 +35,358 @@ export const sections = [
+ 
+ export const sectionMeta = Object.fromEntries(sections.map(s => [s.key, s]))
+ 
+-// ── Question bank (spec §4–5, simplified) ────────────────────────────────────
+-// roles: 'all' = shared by both tracks (one per dimension, used for
+-// perception-gap analysis); otherwise the track that receives the question.
+-// Order within a section is the order respondents see.
++// Results Check (v2 §4): asked after the 12 scored items, shown beside the
++// stage, never part of any score. Kept out of `sections` so score bars and
++// reports only ever list the four scored dimensions.
++export const RESULTS_SECTION = { key: 'Results', label: 'Results Check', accent: '#94A3B8' }
++sectionMeta.Results = RESULTS_SECTION
++
++export const CX_ASSESSMENT_VERSION = '2.0'
++
++// Comparison content (the "relative to CX leaders" positioning chart and the
++// Early Movers / Progressing / CX Leaders groups) stays off until a segment has
++// 30 opted-in responses (Beth, Dec 2026). Turn on only with real benchmark data.
++export const CX_BENCHMARKS_ENABLED = false
++
++// ── Question bank ───────────────────────────────────────────────────────────
++// v2.0 (Radiant CX Maturity Assessment v2 draft, Nov 17 2026): both tracks.
++// v1 items retired: Q6P (folded into I2P option 5), Q12P, Q6E, Q12E (now R1).
++// Each answer option builds on the one
++// before it. Scores 1–5 are hidden from respondents (hideScores), and every
++// item ends with a "Don't know" option that scores nothing.
++// `sources` and `evidenceFit` (the rating from the v2 draft) are internal
++// reference only and are not shown to respondents.
++
++export const DONT_KNOW = 'dk'
++const opt = (...labels) => [
++  ...labels.map((label, i) => ({ score: i + 1, label })),
++  { score: DONT_KNOW, label: "Don't know", dontKnow: true },
++]
+ 
+-const opt = (...labels) => labels.map((label, i) => ({ score: i + 1, label }))
++const SRC = {
++  xmExecs2022: { label: 'XM Institute, Executives and the State of XM, 2022', url: 'https://xminstitute.com/research/executives-state-of-xm-2022' },
++  xmCxm2022: { label: 'XM Institute, State of CX Management, 2022', url: 'https://www.xminstitute.com/research/state-cx-management-2022' },
++  xmCxm2023: { label: 'XM Institute, State of CX Management, 2023', url: 'https://qualtrics.com/m/www.xminstitute.com/wp-content/uploads/2023/04/XMI_RR-DS_StateofCXManagement-2023-2.pdf' },
++  xmCxm2024: { label: 'XM Institute, State of CX Management, 2024', url: 'https://xminstitute.com/research/state-cx-management-2024' },
++  xmHr: { label: "XM Institute, HR's Role in CX and Employee Engagement", url: 'https://xminstitute.com/research/hr-support-cx-ex' },
++  gartnerGrowth2020: { label: 'Gartner, Growth Companies Collect More Customer Experience Data, 2020', url: 'https://www.gartner.com/en/newsroom/press-releases/2020-03-31-gartner-says-growth-companies-are-more-actively-collecting-customer-experience-data-than-nongrowth-companies' },
++  gartnerVoc2025: { label: 'Gartner, research abstract on VoC collection methods, 2025', url: 'https://www.gartner.com/en/documents/5362963' },
++  gartnerFeedback2024: { label: 'Gartner, Improve Survey Response Rate by Showing How Feedback Is Used, 2024', url: 'https://www.gartner.com/en/documents/5269463' },
++  mckThreeCs: { label: 'McKinsey, The Three Cs of Customer Satisfaction', url: 'https://mckinsey.com/capabilities/marketing-and-sales/our-insights/the-three-cs-of-customer-satisfaction-consistency-consistency-consistency' },
++  mckCeoGuide: { label: 'McKinsey, The CEO Guide to Customer Experience', url: 'https://www.mckinsey.com/capabilities/operations/our-insights/the-ceo-guide-to-customer-experience' },
++  nielsenUx: { label: 'Jakob Nielsen, Why and How to Execute UX', url: 'https://jakobnielsenphd.substack.com/p/why-how-to-execute-ux' },
++  nngResearchOps: { label: 'Nielsen Norman Group, The State of ResearchOps', url: 'https://www.nngroup.com/articles/researchops-state-untapped/' },
++  bainOuterLoop: { label: "Bain & Company, The Net Promoter System's Outer Loop", url: 'https://bain.com/insights/the-net-promoter-systems-outer-loop' },
++  forresterFeedback2025: { label: 'Forrester, 2025 State of Feedback Management and CX Measurement (summary)', url: 'https://www.forrester.com/go?objectid=RES185115' },
++  forresterCxIndex2024: { label: 'Forrester, 2024 US CX Index release', url: 'https://investor.forrester.com/node/16846' },
++  hlsWhatCompaniesReward: { label: 'Harvard Law School Forum on Corporate Governance, What Companies Reward, 2026', url: 'https://corpgov.law.harvard.edu/2026/08/20/what-companies-reward-the-changing-mix-of-metrics-in-executive-incentive-pay/' },
++  gallupQ12: { label: 'Gallup, Q12 Meta-Analysis', url: 'https://www.gallup.com/workplace/321725/gallup-q12-meta-analysis.aspx' },
++  hbsServiceProfit: { label: 'HBS Working Knowledge, Heskett and Sasser on the service-profit chain', url: 'https://hbswk.hbs.edu/item/5884.html' },
++}
+ 
+-export const questionBank = [
++const v2Items = [
+   // Strategy & Leadership
+   {
+-    id: 'Q1', section: 'Strategy', title: 'CX Strategy', roles: ['all'],
+-    context: 'This is where most organizations discover their first gap. A written strategy is different from a stated commitment to customers.',
+-    question: 'Does your organization have a written CX strategy that leadership uses to guide decisions?',
++    id: 'S1', section: 'Strategy', title: 'CX Strategy', roles: ['all'],
++    question: "Which best describes your organization's CX strategy?",
+     options: opt(
+-      'No. There is no formal CX strategy.',
+-      'Experience is seen as important, but nothing is written down.',
+-      "A draft exists but hasn't been approved yet.",
+-      'Yes. Leadership approved it and it guides our priorities.',
+-      "Yes. It's tied to budget planning and reviewed every year.",
++      'No written CX strategy.',
++      'Experience priorities are stated but not written down.',
++      'A written strategy exists, draft or approved, but rarely shapes decisions.',
++      'An approved strategy shapes how leadership sets priorities.',
++      'The approved strategy shapes priorities and budget planning and is reviewed every year.',
+     ),
++    context: "A written strategy is different from a stated commitment to customers. Among executives who rate their organization's experience capability average or below, a lack of clear strategy is the obstacle named most often.",
++    sources: [SRC.xmExecs2022], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q2E', section: 'Strategy', title: 'Executive Accountability', roles: ['exec'],
+-    context: "The constraint we see most often: customer experience is everyone's priority and no one's job.",
+-    question: 'Is one senior leader accountable for customer experience and measured on it?',
++    id: 'S2E', section: 'Strategy', title: 'Executive Accountability', roles: ['exec'],
++    question: 'Who is accountable for customer experience, and how are they measured?',
+     options: opt(
+-      'No. Accountability is unclear or spread across teams.',
++      'No one. Accountability is unclear or spread across teams.',
+       'Leaders in service, marketing, IT, or other teams handle it informally.',
+-      'A senior leader owns part of the CX agenda.',
+-      'A dedicated CX executive has a clear charter and budget.',
+-      'Led from the top, with a CX executive and cross-functional authority to act.',
++      'A senior leader owns part of the CX agenda, without a charter or budget.',
++      'A senior leader owns CX with a clear charter, budget, and CX goals.',
++      'That leader also has authority to act across departments, and CX goals are reviewed at the top level.',
+     ),
++    context: "When customer experience is everyone's priority, it is often no one's job. Organizations with less mature CX programs cite inconsistent executive buy-in far more often than mature ones, a 43-point gap in one study.",
++    sources: [SRC.xmCxm2023], evidenceFit: 'Strong',
+   },
+   {
+-    id: 'Q3E', section: 'Strategy', title: 'CX Investment', roles: ['exec'],
+-    context: 'Budget tells you what an organization actually believes about its customers, not what it says.',
+-    question: 'Is there a dedicated budget for improving customer experience?',
++    id: 'S3E', section: 'Strategy', title: 'CX Investment', roles: ['exec'],
++    question: 'How is customer experience improvement funded?',
+     options: opt(
+       'No dedicated CX funding.',
+       'CX work is funded ad hoc from other budgets.',
+-      'An informal fund exists without formal tracking.',
+-      'A formal CX budget exists with a clear owner and reporting.',
+-      'Multi-year CX funding with outcome targets, reviewed by senior leadership.',
++      'Recurring CX funding exists but is not formally tracked.',
++      'A formal CX budget has a named owner and regular reporting.',
++      'Multi-year CX funding is tied to outcome targets and reviewed by senior leadership.',
+     ),
++    context: 'Budget shows what an organization believes about its customers. Unclear return on investment is the obstacle that most separates CX leaders from laggards, so funding and measurement need to travel together.',
++    sources: [SRC.xmCxm2024], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q2P', section: 'Strategy', title: 'Improvement Prioritization', roles: ['practitioner'],
+-    context: 'Without a selection process, improvement resources go to whoever escalates loudest, not the friction that costs the most.',
+-    question: 'Do you have a clear process for deciding which experience improvements to pursue?',
++    id: 'S2P', section: 'Strategy', title: 'Improvement Prioritization', roles: ['practitioner'],
++    question: 'How do you decide which experience improvements to pursue?',
+     options: opt(
+       'No process. Complaints or leadership requests decide what gets fixed.',
+-      "Informal criteria exist but aren't documented or applied consistently.",
+-      'A framework exists but teams use it inconsistently.',
+-      'A formal process weighing customer and organizational impact guides most decisions.',
+-      'A managed improvement portfolio, tracked for impact and reviewed by leadership.',
++      "Informal criteria exist but aren't written down.",
++      'A written framework exists, but teams apply it inconsistently.',
++      'A formal process weighs customer and organizational impact and guides most decisions.',
++      'Improvements are managed as a portfolio, tracked for impact, and reviewed by leadership.',
+     ),
++    context: "Without a selection process, improvement resources tend to go to whoever escalates loudest, not to the friction that costs the most. Bain's outer-loop model routes recurring issues the front line cannot fix into a structured prioritization process.",
++    sources: [SRC.bainOuterLoop], evidenceFit: 'Weak (practice model, no outcome data)',
+   },
+   {
+-    id: 'Q3P', section: 'Strategy', title: 'Business Alignment', roles: ['practitioner'],
+-    context: 'Tie experience work to a number and an owner and it becomes a strategy.',
++    id: 'S3P', section: 'Strategy', title: 'Business Alignment', roles: ['practitioner'],
+     question: 'Are CX initiatives tied to business or mission outcomes beyond satisfaction scores?',
+     options: opt(
+       'No. CX is treated as goodwill, with no defined value.',
+       'CX is informally linked to business or mission goals.',
+       'Some initiatives have business or mission targets.',
+-      'Most CX investments have measurable targets set at the start.',
+-      'CX outcomes are part of leadership scorecards and top-level reviews.',
++      'Most CX initiatives have measurable targets set at the start.',
++      'Every CX initiative has business or mission targets, tracked to results.',
+     ),
++    context: 'Tie experience work to a measurement and an owner, and it becomes a strategy. Unclear return on investment is the obstacle that most separates CX leaders from laggards.',
++    sources: [SRC.xmCxm2024], evidenceFit: 'Moderate',
+   },
+   // Insight & Understanding
+   {
+-    id: 'Q4', section: 'Insight', title: 'Voice of the Customer', roles: ['all'],
+-    context: 'Most organizations have more feedback than they can use and less understanding than they need.',
+-    question: 'Do you listen to customers across channels (surveys, interviews, support contacts, reviews, usage data) in a consistent way?',
++    id: 'I1', section: 'Insight', title: 'Voice of the Customer', roles: ['all'],
++    question: 'How do you listen to customers across channels such as surveys, interviews, support contacts, reviews, social media, website and app feedback prompts, and usage data?',
+     options: opt(
+       'No systematic listening. We hear about problems through complaints.',
+       'An occasional or annual survey is our main source.',
+-      'Several feedback channels exist, each reviewed separately.',
+-      'A managed program combines survey, support, and usage data with regular review.',
+-      'Always-on listening combines all signals and routes insights to owners automatically.',
++      'Several channels collect feedback, each reviewed separately.',
++      'A managed program combines survey, support, digital, social, and usage data with regular review.',
++      'Listening is continuous, combines all signals, and routes insights to owners automatically.',
+     ),
++    context: 'One channel rarely tells the whole story. Gartner found nearly 80% of growing organizations use customer surveys to collect CX data, compared with 58% of organizations that are not growing, yet service leaders rate surveys as less valuable than other listening methods, so surveys work best as one channel among several.',
++    sources: [SRC.gartnerGrowth2020, SRC.gartnerVoc2025], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q5E', section: 'Insight', title: 'Insight to Decision', roles: ['exec'],
+-    context: "The test of a listening program isn't the data it collects. It's the decisions it changes.",
++    id: 'I2E', section: 'Insight', title: 'Insight to Decision', roles: ['exec'],
+     question: 'Does customer insight reach leaders before major decisions are made?',
+     options: opt(
+       'No. Decisions rely on operational and financial data alone.',
+       'Insight is shared occasionally, usually after decisions are made.',
+-      'Leadership reviews CX data regularly, but it rarely changes decisions.',
++      'Leaders review CX data regularly, but it rarely changes decisions.',
+       'Customer insight is a standard input to major decisions and has changed outcomes.',
+-      'No major customer-facing decision goes ahead without customer evidence.',
++      'Major customer-facing decisions require customer evidence before approval.',
+     ),
++    context: "The test of a listening program is the decisions it changes, not the data it collects. Forrester's 2025 survey finds organizations collect a lot of customer feedback and data but don't use it effectively.",
++    sources: [SRC.forresterFeedback2025], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q6E', section: 'Insight', title: 'Customer Data Integration', roles: ['exec'],
+-    context: 'A connected view of the customer is the difference between measuring experience and managing it.',
+-    question: 'Can you connect what customers say with what they do and what it costs?',
++    id: 'I2P', section: 'Insight', title: 'Research Depth', roles: ['practitioner'],
++    question: 'Beyond surveys, how much qualitative research (interviews, usability testing, observation) does your organization do?',
+     options: opt(
+-      'No. Feedback, operational, and financial data sit in separate systems.',
+-      'Connecting them takes manual, one-off analysis.',
+-      "Some journeys have linked data. Most don't.",
+-      'Major journeys have an integrated customer view used in routine analysis.',
+-      'Unified customer data links feedback, behavior, and cost, and feeds frontline tools.',
+-    ),
+-  },
+-  {
+-    id: 'Q5P', section: 'Insight', title: 'Research Depth', roles: ['practitioner'],
+-    context: 'Surveys tell you what happened. Research tells you why. Most organizations are overweight on the first and starved of the second.',
+-    question: 'Beyond surveys, do you do qualitative research such as interviews, usability testing, or observation?',
+-    options: opt(
+-      'No qualitative research happens.',
+-      'Occasional interviews or tests, usually run by vendors.',
++      'None.',
++      'Occasional interviews or usability tests, project by project.',
+       'Major projects include qualitative research, but practice varies by team.',
+-      'A skilled research team runs mixed-methods work on a regular cadence.',
+-      'Research is a managed discipline with trained researchers, standards, and organization-wide demand.',
++      'A skilled team runs mixed-methods research on a regular cadence.',
++      'Research is a managed discipline with standards, a shared findings repository, and demand across the organization.',
+     ),
++    context: 'Surveys show what happened; research explains why. Service leaders rate surveys as less valuable than other ways of hearing customers, and only 8% of organizations have someone managing a research repository, so findings are often lost.',
++    sources: [SRC.gartnerVoc2025, SRC.nngResearchOps], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q6P', section: 'Insight', title: 'Insight Infrastructure', roles: ['practitioner'],
+-    context: 'Research that lives in a slide deck dies in a slide deck. Infrastructure is what makes insight cumulative.',
+-    question: 'Do teams have shared tools for storing and reusing research, such as a findings repository?',
++    id: 'I3', section: 'Insight', title: 'Predictive Insight', roles: ['all'],
++    question: 'Can you see where customers will hit friction before they report it?',
+     options: opt(
+-      'No shared tools. Findings sit in decks and inboxes and get lost.',
+-      "Some teams keep their own files. There's no shared system.",
+-      'A repository exists, but adoption is low and content goes stale.',
+-      'A maintained repository and research operations support most teams.',
+-      'A searchable, organization-wide repository and self-service tools make reuse the norm.',
++      'No. We learn about friction from complaints.',
++      'We spot trends after the fact in survey or complaint data.',
++      'Some teams link feedback with operational data to flag friction early.',
++      'Leading indicators flag friction on priority journeys, and fixes are ranked by estimated impact.',
++      'Predictive signals across journeys feed an impact-ranked improvement backlog.',
+     ),
++    context: 'Connecting what customers say with what they do moves a program from measuring experience to managing it. Even CX leaders name poor integration across systems as one of their top obstacles.',
++    sources: [SRC.xmCxm2022], evidenceFit: 'Moderate',
+   },
+   // Design & Delivery
+   {
+-    id: 'Q7', section: 'Design', title: 'Journey Management', roles: ['all'],
+-    context: 'A journey map on a wall is documentation. A journey with an owner, metrics, and a backlog is management.',
+-    question: 'Are your key customer journeys mapped, kept current, and owned by someone?',
++    id: 'D1', section: 'Design', title: 'Journey Management', roles: ['all'],
++    question: 'Which best describes how your key customer journeys are managed?',
+     options: opt(
+-      'No journeys are mapped.',
+-      'Some journeys were mapped for past projects and are now outdated.',
+-      'Key journeys are mapped, but no one owns them.',
+-      'Priority journeys have owners, current maps, and improvement backlogs.',
+-      'Every priority journey has an owner, metrics, funding, and regular reviews.',
++      'No key journeys are mapped.',
++      'Some were mapped for past projects and are now outdated.',
++      'Key journeys are mapped and current, with no named owner.',
++      'Key journeys are current and owned, with an improvement backlog.',
++      'Owned journeys also have metrics, funding, and regular reviews.',
+     ),
++    context: 'A journey map on a wall is documentation. A journey with an owner, metrics, and a backlog is management. In a survey of about 27,000 US consumers, McKinsey found journey satisfaction 30% more predictive of overall satisfaction than satisfaction with individual touchpoints.',
++    sources: [SRC.mckThreeCs], evidenceFit: 'Strong',
+   },
+   {
+-    id: 'Q8E', section: 'Design', title: 'End-to-End Ownership', roles: ['exec'],
+-    context: 'Customers experience the whole journey. Organizations manage the silos. That mismatch is where most experience failures live.',
++    id: 'D2E', section: 'Design', title: 'End-to-End Ownership', roles: ['exec'],
+     question: 'Does anyone own the full customer journey across departments, with authority to change how other teams work?',
+     options: opt(
+       'No. Each department manages its own touchpoints.',
+       'Departments coordinate informally when problems get big enough.',
+       'Journey teams or councils exist but can only advise.',
+       'Named journey owners have a mandate that crosses departments.',
+-      'The organization is structured around journeys, with funding and authority to match.',
++      'Journey owners have cross-department authority and the funding to match.',
+     ),
++    context: 'Customers experience the whole journey while organizations manage the parts. McKinsey finds customer journeys correlate more strongly with business outcomes than individual touchpoints do, and the hand-offs between departments are where many experience failures start.',
++    sources: [SRC.mckCeoGuide], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q9E', section: 'Design', title: 'Experience in Change Decisions', roles: ['exec'],
+-    context: 'The cheapest time to fix an experience problem is before it ships. Most organizations pay retail.',
++    id: 'D3E', section: 'Design', title: 'Experience in Change Decisions', roles: ['exec'],
+     question: 'Is customer experience input part of major decisions (new products, policies, or systems) before launch?',
+     options: opt(
+       'No. Changes launch and we handle customer fallout afterward.',
+       'CX teams hear about changes late, mostly to help with messaging.',
+       'Experience input is sought for some changes, depending on the leader.',
+       'An experience review is a standard step for major changes.',
+-      'Experience review is a formal gate that can delay or change launches.',
++      'The experience review is a formal gate that can delay or change a launch.',
+     ),
++    context: 'Customers test every change, either before launch or after it. Testing before launch lowers the risk of shipping something that damages trust.',
++    sources: [SRC.nielsenUx], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q8P', section: 'Design', title: 'Design Practice', roles: ['practitioner'],
+-    context: 'Testing with customers before launch is cheaper than learning from them after. Every time.',
++    id: 'D2P', section: 'Design', title: 'Design Practice', roles: ['practitioner'],
+     question: 'Do teams prototype and test with customers before launching changes?',
+     options: opt(
+       'No. Changes are built and launched, and customers find the problems.',
+-      'Design methods are used occasionally, when a project leader insists.',
+-      'Prototyping and testing happen on some major digital projects.',
++      'Testing happens occasionally, when a project leader insists.',
++      'Prototyping and testing happen on some major projects.',
+       'Testing with customers before launch is standard for customer-facing work.',
+-      'Human-centered design is embedded, and nothing major launches without customer evidence.',
++      'Testing with customers is a required step that can change or delay a launch.',
+     ),
++    context: 'Users test every product. The only choice is whether that happens before launch, when fixes are cheaper, or in the market afterward.',
++    sources: [SRC.nielsenUx], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q9P', section: 'Design', title: 'Closed Loop', roles: ['practitioner'],
+-    context: "Feedback that doesn't trigger action trains customers to stop giving it.",
+-    question: 'When feedback surfaces a problem, is there a process to fix both the individual case and the root cause?',
++    id: 'D3P', section: 'Design', title: 'Closed Loop', roles: ['practitioner'],
++    question: 'When feedback reveals a problem, what usually happens?',
+     options: opt(
+-      'No. Feedback is collected, and nothing systematic follows.',
+-      "Individual complaints get handled. Patterns aren't acted on.",
+-      'Individual customers get follow-up; root-cause fixes are rare.',
+-      'Individual follow-up happens, and systemic issues go to owners to fix.',
+-      'Fixes are tracked and funded, and customers hear what changed.',
++      'Nothing systematic follows.',
++      'Individual cases are resolved when customers complain.',
++      'Individual cases get consistent follow-up; recurring patterns are reported but rarely fixed.',
++      'Recurring patterns go to named owners who fix root causes.',
++      'Root-cause fixes are tracked and funded, and customers hear what changed.',
+     ),
++    context: "Feedback that doesn't lead to action teaches customers to stop giving it. Only 16% of people Gartner surveyed strongly believe their feedback is used to drive action.",
++    sources: [SRC.gartnerFeedback2024], evidenceFit: 'Strong',
+   },
+   // Culture & Accountability
+   {
+-    id: 'Q10', section: 'Culture', title: 'CX Measurement', roles: ['all'],
+-    context: 'A score you report is a thermometer. A measurement system that assigns ownership is a steering wheel.',
+-    question: 'Are your CX metrics assigned to owners who are expected to act on them?',
++    id: 'C1', section: 'Culture', title: 'CX Measurement', roles: ['all'],
++    question: 'Which best describes how your CX metrics are used?',
+     options: opt(
+       'No consistent CX metrics exist.',
+-      'A survey score is reported, and little happens because of it.',
+-      'Major touchpoints have metrics, but no one is accountable for moving them.',
++      'A score is reported, with no owner expected to act on it.',
++      'Major touchpoints have metrics; some have owners, without targets.',
+       'Journey and touchpoint metrics have named owners and targets.',
+-      'Metrics cascade from leadership to frontline and tie to business or mission outcomes.',
++      'Owners and targets cascade from leadership to frontline and tie to business or mission outcomes.',
+     ),
++    context: "A score you report is a thermometer. A metric with an owner and a target is a steering wheel. Forrester's 2025 survey finds that much of the feedback organizations collect is never put to effective use, which is what ownership and targets are meant to fix.",
++    sources: [SRC.forresterFeedback2025], evidenceFit: 'Moderate',
+   },
+   {
+-    id: 'Q11E', section: 'Culture', title: 'Executive Scorecards', roles: ['exec'],
+-    context: 'What leadership is measured on is what the organization becomes.',
+-    question: 'Do CX metrics appear in executive scorecards with real consequences?',
++    id: 'C2E', section: 'Culture', title: 'Executive Scorecards', roles: ['exec'],
++    question: "Do CX metrics appear in leaders' performance goals with real consequences?",
+     options: opt(
+       'No. Leaders are measured on financial and operational results only.',
+-      'Leadership sees CX metrics, but they carry no weight.',
++      'Leaders see CX metrics, but they carry no weight.',
+       'Some leaders choose to include CX measures in their goals.',
+-      'CX metrics are standard in scorecards for customer-facing leaders.',
++      'CX measures are standard in goals for customer-facing leaders.',
+       'CX outcomes affect performance reviews and advancement for every senior leader.',
+     ),
++    context: 'What leaders are measured on shapes what the organization does. When public companies mix financial and nonfinancial incentive measures, the financial ones typically carry 70% to 75% of the payout.',
++    sources: [SRC.hlsWhatCompaniesReward], evidenceFit: 'Moderate (commercial)',
+   },
+   {
+-    id: 'Q12E', section: 'Culture', title: 'Business Value', roles: ['exec'],
+-    context: 'Stage is a proxy. Value is what actually matters.',
+-    question: 'Has CX work produced measurable business or mission results?',
+-    options: opt(
+-      'No measurable impact from CX work to date.',
+-      'Small or anecdotal improvements, nothing quantified.',
+-      'Moderate improvements are documented in some areas.',
+-      'Significant results, clearly attributed to CX, across multiple journeys or functions.',
+-      'CX is a primary driver of business or mission results, with impact tracked.',
+-    ),
+-  },
+-  {
+-    id: 'Q11P', section: 'Culture', title: 'Employee Enablement', roles: ['practitioner'],
+-    context: "Frontline employees can't deliver an experience the organization hasn't equipped them to deliver.",
++    id: 'C2P', section: 'Culture', title: 'Frontline Enablement', roles: ['practitioner'],
+     question: 'Can frontline employees resolve routine customer issues without escalating?',
+     options: opt(
+       'No. Staff follow scripts and escalate anything unusual.',
+       'Training covers process steps only.',
+       'Some teams can resolve issues, but policy and tools limit most.',
+-      'Frontline staff have the training, context, and authority to resolve most issues.',
+-      'Everyone is trusted to act, and employee experience is managed to improve CX.',
++      'Frontline staff have the training, information, and authority to resolve most issues.',
++      'Frontline staff can resolve nearly all issues and flag process fixes that get acted on.',
+     ),
++    context: "Frontline employees can't deliver an experience the organization hasn't equipped them to deliver. Harvard Business School research on the service-profit chain links employee capability and satisfaction to customer satisfaction and loyalty.",
++    sources: [SRC.hbsServiceProfit], evidenceFit: 'Strong',
+   },
+   {
+-    id: 'Q12P', section: 'Culture', title: 'Insight in the Routine', roles: ['practitioner'],
+-    context: "Culture isn't what the values poster says. It's what teams do on an ordinary Tuesday.",
+-    question: 'Do teams use customer insight in their regular planning and reviews?',
++    id: 'C3', section: 'Culture', title: 'Employee Experience', roles: ['all'],
++    question: 'Do you measure employee experience and use it to improve customer experience?',
+     options: opt(
+-      'Most teams never see customer insight in their normal work.',
+-      'Insight shows up in occasional all-hands or annual planning.',
+-      "Some teams review customer data routinely. Most don't.",
+-      'Customer insight is a standing part of planning for most customer-facing teams.',
+-      "Customer evidence shapes all planning, and every team knows its customers' problems.",
++      "No. Employee experience isn't measured, or results stay with HR.",
++      'An engagement survey runs, separate from CX work.',
++      'Employee and customer feedback are both reviewed, but separately.',
++      'Frontline feedback on customer friction is collected routinely and feeds CX improvements.',
++      'Employee and customer experience are measured together, linked, and owned jointly by HR and CX leaders.',
+     ),
++    context: "Customer experience is delivered by employees, so their experience is an input to CX, not a side topic. Gallup's meta-analysis of 736 studies across 347 organizations links employee engagement to customer loyalty and other outcomes, and XM Institute finds CX leaders have more engaged employees and measure employee feedback more often.",
++    sources: [SRC.gallupQ12, SRC.xmHr], evidenceFit: 'Strong',
++  },
++  // Results Check (unscored)
++  {
++    id: 'R1', section: 'Results', title: 'Results Check', roles: ['all'], scored: false,
++    question: 'Has CX work produced measurable business or mission results?',
++    options: opt(
++      'No measurable impact to date.',
++      'Small or anecdotal improvements, nothing quantified.',
++      'Improvements are documented in some areas.',
++      'Significant results are documented across multiple journeys or functions.',
++      'CX results are tracked as a primary driver of business or mission performance.',
++    ),
++    context: 'Your stage shows how mature your CX practice is. This question checks whether that practice has paid off. Forrester reports that organizations it classifies as customer-obsessed grew revenue 41% faster and profit 49% faster, with 51% better retention, but only 3% qualify.',
++    sources: [SRC.forresterCxIndex2024], evidenceFit: 'Moderate (self-reported, correlational)',
+   },
+ ]
+ 
+-// ── Question selection (spec §3) ────────────────────────────────────────────
+-// Each track gets its role-tagged questions plus the shared ones, capped at 3
+-// per dimension, presented dimension by dimension.
++export const questionBank = v2Items
++const byId = Object.fromEntries(questionBank.map(q => [q.id, q]))
++
++// ── Question selection (v2 §2, Tracks) ──────────────────────────────────────
++// Explicit item list per track, presented dimension by dimension, with the
++// unscored Results Check (R1) last. Every item hides its 1–5 score.
++
++const TRACK_ITEMS = {
++  exec: ['S1', 'S2E', 'S3E', 'I1', 'I2E', 'I3', 'D1', 'D2E', 'D3E', 'C1', 'C2E', 'C3', 'R1'],
++  practitioner: ['S1', 'S2P', 'S3P', 'I1', 'I2P', 'I3', 'D1', 'D2P', 'D3P', 'C1', 'C2P', 'C3', 'R1'],
++}
+ 
+ const sectionOrder = ['Strategy', 'Insight', 'Design', 'Culture']
+ 
+ export function getCxQuestions(role) {
+-  const selected = []
+-  for (const sectionKey of sectionOrder) {
+-    const eligible = questionBank.filter(
+-      q => q.section === sectionKey && (q.roles.includes('all') || q.roles.includes(role)),
+-    )
+-    selected.push(...eligible.slice(0, 3))
++  const ids = TRACK_ITEMS[role] || TRACK_ITEMS.exec
++  return ids.map(id => ({ ...byId[id], hideScores: true }))
++}
++
++// ── Saved progress from before the Practitioner v2 update ──────────────────
++// The Dec 11, 2026 release saved Practitioner progress under v1 IDs. Each v1
++// item that v2 keeps (same practice, reworded) carries its answer to the v2 ID;
++// retired items (Q6P, Q12P) are dropped. The respondent resumes at the first
++// question they haven't answered, and can go back to review carried answers.
++const V1_PRACTITIONER_TO_V2 = {
++  Q1: 'S1', Q2P: 'S2P', Q3P: 'S3P', Q4: 'I1', Q5P: 'I2P',
++  Q7: 'D1', Q8P: 'D2P', Q9P: 'D3P', Q10: 'C1', Q11P: 'C2P',
++}
++
++export function migrateCxProgress(data) {
++  const ids = (TRACK_ITEMS[data.profile?.role] || TRACK_ITEMS.exec)
++  const answers = data.answers || {}
++  if (Object.keys(answers).every(id => ids.includes(id))) return data
++  const next = {}
++  for (const [id, score] of Object.entries(answers)) {
++    const to = ids.includes(id) ? id : V1_PRACTITIONER_TO_V2[id]
++    if (to && ids.includes(to)) next[to] = score
+   }
+-  return selected
++  const firstOpen = ids.findIndex(id => next[id] === undefined)
++  return { ...data, answers: next, qIndex: firstOpen === -1 ? ids.length - 1 : firstOpen }
+ }
+ 
+-// ── Stages (spec §2) ────────────────────────────────────────────────────────
++const isScored = q => q.scored !== false && sectionOrder.includes(q.section)
++
++// ── Stages (v2 §6) ──────────────────────────────────────────────────────────
+ // Overall 1–5 average → five-stage ladder: below 1.6 Reactive; 1.6–2.59
+ // Listening; 2.6–3.59 Managing; 3.6–4.59 Anticipating; 4.6+ Embedded.
++// v1 ranges kept until benchmark data exists (owner decision 12).
+ 
+ const STAGES = [
+   { max: 1.6, key: 'reactive' },
+@@ -322,27 +400,27 @@ export const stages = {
+   reactive: {
+     name: 'Reactive', index: 1, short: 'Complaints drive change',
+     tagline: 'No systematic listening. Experience improves when something breaks.',
+-    description: "You're at the starting point. The organization hears about experience through complaints, escalations, and anecdotes. No systematic listening, no named owner, no shared definition of what good looks like. The work here is simple but not easy: agree that experience is a managed discipline, not a byproduct, and put three specific outcomes with owners behind it.",
++    description: 'Experience improves when something breaks. Listening relies mostly on complaints, there is no written strategy or clear owner, and metrics, where they exist, have no owners. The first move is structure: a named owner, a short list of outcomes, and deliberate listening on the highest-volume journeys.',
+   },
+   listening: {
+     name: 'Listening', index: 2, short: 'Feedback flows, action lags',
+     tagline: 'Feedback is flowing. Acting on it is the ceiling.',
+-    description: "Feedback is coming in. Surveys run, complaints get reviewed, data accumulates. What you don't have is the machinery that turns any of it into changed decisions. The organization knows more than it acts on, and the gap between collecting insight and using it is what keeps organizations stuck here longer than expected.",
++    description: 'Feedback comes in through surveys and other channels, but it rarely changes decisions. Journeys may have been mapped once, and metrics are reported without owners or targets. The next move is the link from insight to action: owners for key journeys and a route from feedback to a fix.',
+   },
+   managing: {
+     name: 'Managing', index: 3, short: 'CX works in pockets',
+     tagline: 'CX works in pockets. Spreading it is the stall point.',
+-    description: "CX is working in parts of your organization. Journeys are mapped, research informs some decisions, and specific teams own specific improvements. The evidence is real. The problem is it hasn't spread, and getting from here to broad practice is less about methods and more about the organization: who prioritizes, who funds, and who is accountable when the score drops.",
++    description: 'CX works in parts of the organization. Key journeys are mapped and current, some decisions use customer evidence, and some metrics have owners. The next move is spreading what works: consistent prioritization, funding, and accountability beyond the teams already doing it.',
+   },
+   anticipating: {
+     name: 'Anticipating', index: 4, short: 'Signals predict friction',
+     tagline: 'Signals predict friction. Impact drives prioritization.',
+-    description: 'The organization has moved from responding to signals to predicting them. Insight and operational data combine to surface friction before customers report it, and experience metrics sit alongside financial metrics in leadership reviews. The risk now is that momentum outpaces governance: keeping prioritization honest and accountability real as the program scales.',
++    description: 'The organization links feedback with operational data to spot friction early and ranks fixes by expected impact. Journeys have owners, metrics have targets, and customer evidence is a standard input to decisions. The risk is that activity outpaces governance, so keep ownership and prioritization rigorous as the program grows.',
+   },
+   embedded: {
+     name: 'Embedded', index: 5, short: 'Customer-first by default',
+     tagline: 'Customer-first by default. Compounding the advantage.',
+-    description: "You've done the hard work. Customer understanding is built into planning, design, and governance by default, and the loop from signal to action to measured outcome runs continuously. The goal now is to stop treating CX as a program and start treating it as how the organization operates. That shift is where the lasting advantage lives.",
++    description: 'Customer evidence shapes planning, design, and leadership goals by default, and the loop from signal to fix to measured result runs across journeys. The risk is drift: models that go stale and reviews that become routine. Keep the link to outcomes current and keep showing customers what changed.',
+   },
+ }
+ 
+@@ -353,94 +431,238 @@ export const STAGE_LADDER = Object.entries(stages)
+   .map(([key, s]) => ({ index: s.index, key, name: s.name, tagline: s.short }))
+   .sort((a, b) => a.index - b.index)
+ 
++// ── Results-screen copy (v2 §2 screen copy, §5 rules, §6 caps) ──────────────
++
++export const CX_SCREEN_COPY = {
++  questionHint: "Choose the statement closest to how things work today. If you're not sure, choose Don't know.",
++  singleRespondentNote: "These results reflect one person's view of the organization. They are most useful as a starting point for conversation with colleagues.",
++  lowConfidenceNote: "You answered Don't know to several questions. Results may be less reliable; consider asking a colleague who knows these areas.",
++  // Fewer than 9 of 12 answered (Beth, Dec 2026). Shown in place of the stage card.
++  stageWithheldTitle: "We can't place you on a stage yet.",
++  stageWithheldBody: (answered, total, needed) =>
++    `You answered ${answered} of ${total} scored questions, and we need at least ${needed} for a reliable result. You can go back and answer the ones you skipped, or review the dimension results we can show you now.`,
++  notEnoughAnswers: 'Not enough answers to score',
++  reportRequest: "We'll email a PDF of these results to you. Your answers stay confidential.",
++}
++
++const CAP_MESSAGE = {
++  // I3 cap (Beth, Dec 2026): works whether the uncapped average landed in Anticipating or Embedded.
++  anticipating: `Your overall scores are higher than the Managing stage. What holds you here is one answer: ${byId.I3.title}. Anticipating and Embedded both depend on seeing friction before customers report it. Until that capability is in place, Managing is the more accurate picture of where you are, and it is also your fastest lever.`,
++  embedded: 'Your overall score is in the Embedded range, but at least one dimension is below 4. Your stage is shown as Anticipating until every dimension reaches that level.',
++}
++
++const RESULTS_CHECK = {
++  unproven: { label: 'Capability without proven payoff', message: 'Your practice is maturing, but results are not yet documented. Prioritize measurement: set a baseline on one journey and track it.' },
++  ahead: { label: 'Results ahead of structure', message: 'Gains are real but may depend on a few people or projects. Formalize ownership and measurement so they last.' },
++  match: { label: 'Results match your stage', message: 'Your documented results are in line with your practice maturity.' },
++  unknown: { label: 'Unknown payoff', message: 'Not knowing whether CX work has paid off is itself a finding. Start by agreeing on one outcome measure.' },
++}
++
++/** Results Check reading (v2 §6). Never affects the stage. */
++export function resultsCheckReading(r1, stageIndex) {
++  if (r1 === DONT_KNOW) return { key: 'unknown', ...RESULTS_CHECK.unknown }
++  if (typeof r1 !== 'number' || !stageIndex) return null
++  if (stageIndex >= 3 && r1 <= 2) return { key: 'unproven', ...RESULTS_CHECK.unproven }
++  if (stageIndex <= 2 && r1 >= 4) return { key: 'ahead', ...RESULTS_CHECK.ahead }
++  return { key: 'match', ...RESULTS_CHECK.match }
++}
++
+ function mean(nums) {
+   if (!nums.length) return 0
+   return nums.reduce((a, b) => a + b, 0) / nums.length
+ }
+ 
+ /**
+- * answers: { [questionId]: score 1..5 }
+- * questions: the question list the respondent actually saw (from getCxQuestions)
+- * Same return shape as aiAssessment.scoreAssessment.
++ * Scoring rules (v2 §5).
++ * answers: { [questionId]: 1..5 | 'dk' }
++ * questions: the list the respondent actually saw (from getCxQuestions)
++ *
++ * Returns the same shape as before plus v2 fields:
++ *   sectionAverages  { [key]: number | null }  null = "Not enough answers" (< 2 of 3)
++ *   overall          number | null              null = fewer than 9 of 12 answered
++ *   stage, stageKey  null when overall is null (only dimension results are shown)
++ *   rawStageKey      stage before caps
++ *   cap              { from, message } | null
++ *   dontKnowCount, lowConfidence (3+ Don't know on scored items)
++ *   resultsCheck     reading for R1, or null if R1 wasn't asked
+  */
+ export function scoreCx(answers, questions) {
++  const scoredQs = questions.filter(isScored)
++  const num = id => (typeof answers[id] === 'number' ? answers[id] : null)
++
+   const sectionAverages = {}
+   for (const sectionKey of sectionOrder) {
+-    const scores = questions
+-      .filter(q => q.section === sectionKey)
+-      .map(q => answers[q.id])
+-      .filter(s => typeof s === 'number')
+-    sectionAverages[sectionKey] = mean(scores)
++    const inSection = scoredQs.filter(q => q.section === sectionKey)
++    const scores = inSection.map(q => num(q.id)).filter(s => s !== null)
++    const minNeeded = Math.min(2, inSection.length)
++    sectionAverages[sectionKey] = inSection.length && scores.length >= minNeeded ? mean(scores) : null
+   }
+-  const all = questions.map(q => answers[q.id]).filter(s => typeof s === 'number')
+-  const overall = mean(all)
+-  const stageDef = STAGES.find(s => overall < s.max) || STAGES[STAGES.length - 1]
+-  return { sectionAverages, overall, stage: stages[stageDef.key], stageKey: stageDef.key }
+-}
+ 
+-// ── Findings engine (spec §6) ───────────────────────────────────────────────
++  const all = scoredQs.map(q => num(q.id)).filter(s => s !== null)
++  const minOverall = Math.max(scoredQs.length - 3, 1) // 9 of 12
++  const overall = all.length >= minOverall ? mean(all) : null
++  const dontKnowCount = scoredQs.filter(q => answers[q.id] === DONT_KNOW).length
++  // "Don't know" counts as unanswered for the 9-of-12 rule
++
++  let stageKey = null
++  let rawStageKey = null
++  let cap = null
++  if (overall !== null) {
++    rawStageKey = (STAGES.find(s => overall < s.max) || STAGES[STAGES.length - 1]).key
++    stageKey = rawStageKey
++    const askedI3 = scoredQs.some(q => q.id === 'I3')
++    const i3 = num('I3')
++    if (askedI3 && (stageKey === 'anticipating' || stageKey === 'embedded') && !(i3 >= 4)) {
++      cap = { from: rawStageKey, message: CAP_MESSAGE.anticipating }
++      stageKey = 'managing'
++    } else if (stageKey === 'embedded' && sectionOrder.some(k => !(sectionAverages[k] >= 4))) {
++      cap = { from: rawStageKey, message: CAP_MESSAGE.embedded }
++      stageKey = 'anticipating'
++    }
++  }
++  const stage = stageKey ? stages[stageKey] : null
++  const askedR1 = questions.some(q => q.id === 'R1')
+ 
+-const STRENGTH_MSG = {
+-  Strategy: { title: 'Executive commitment is real', body: "Leadership has made experience a stated, funded priority with clear direction. That's the starting condition for everything else, and a lot of organizations still don't have it." },
+-  Insight: { title: 'Customer understanding is ahead of the curve', body: "Listening systems and research practice give you evidence most organizations at your stage don't have. That removes the most common excuse for customer-blind decisions." },
+-  Design: { title: 'Experience improvement is operational', body: "Journeys are managed, design methods are in use, and feedback triggers action. That's execution capability, not just intent." },
+-  Culture: { title: 'Accountability structures are in place', body: "Metrics connect to owners and employees are equipped to act. That's the foundation that makes improvement stick instead of depending on hero effort." },
++  return {
++    sectionAverages, overall, stage, stageKey, rawStageKey, cap,
++    answeredCount: all.length, scoredTotal: scoredQs.length, minForStage: minOverall,
++    dontKnowCount, lowConfidence: dontKnowCount >= 3,
++    resultsCheck: askedR1 ? resultsCheckReading(answers.R1, stage?.index) : null,
++    version: CX_ASSESSMENT_VERSION,
++  }
+ }
+ 
+-const GAP_VLOW = {
+-  Strategy: { title: 'No real CX strategy or ownership', body: 'Experience decisions are being made without a framework. Resources go to whoever escalates loudest, not where customer and business value actually is.' },
+-  Insight: { title: 'The organization is flying blind on customers', body: 'No systematic listening and no research practice. What leadership knows about customers is anecdote and assumption, and every decision inherits that.' },
+-  Design: { title: 'Experience is unmanaged', body: 'No journeys mapped, no design practice, no closed loop. Customers find the problems after launch, and the organization pays retail to fix them.' },
+-  Culture: { title: 'Nobody is accountable for experience', body: 'No metrics framework, no ownership, no enablement. Experience is what happens by accident, and the frontline has neither the tools nor the authority to change it.' },
++// ── Strengths and focus areas (v2 §5 rules 6–9, §6 copy) ────────────────────
++// Each line describes only practices the respondent's track asks about.
++// title = the copy column it came from, so reports read "Dimension: Strength".
++
++const FINDINGS_COPY = {
++  exec: {
++    strength: {
++      Strategy: 'Leadership has a written CX strategy, a named owner, and dedicated funding.',
++      Insight: 'Listening spans channels, insight reaches leaders before decisions, and data links customer signals to friction early.',
++      Design: 'Key journeys have owners with authority across departments, and experience review happens before launch.',
++      Culture: "CX metrics have owners and targets, appear in leaders' goals, and employee experience is measured alongside customer experience.",
++    },
++    foundational: {
++      Strategy: 'There is no written CX strategy, clear owner, or dedicated funding yet, so experience decisions happen without a shared framework.',
++      Insight: 'Listening relies on complaints or a single survey, and customer insight rarely reaches decisions.',
++      Design: 'Journeys are unmapped or outdated, no one owns them end to end, and customers find problems after launch.',
++      Culture: 'CX metrics lack owners, leaders are not measured on them, and employee experience sits apart from CX.',
++    },
++    development: {
++      Strategy: 'Pieces are in place, but strategy, ownership, and funding are not yet connected. A strategy without an accountable owner and a budget stays a document.',
++      Insight: 'Feedback arrives through several channels but is reviewed separately and seldom changes decisions.',
++      Design: 'Journeys are mapped, but owners can only advise, and experience input before launch depends on the leader.',
++      Culture: 'Metrics are reported and some leaders adopt CX goals, but consequences are uneven and employee and customer feedback stay separate.',
++    },
++  },
++  practitioner: {
++    strength: {
++      Strategy: 'A written strategy, a working prioritization process, and outcome targets guide CX work.',
++      Insight: 'Multichannel listening and regular qualitative research explain both what customers experience and why.',
++      Design: 'Journeys are managed, testing before launch is standard, and recurring problems reach owners who fix root causes.',
++      Culture: 'Metrics have owners, frontline staff can resolve most issues, and employee and customer experience are linked.',
++    },
++    foundational: {
++      Strategy: 'Without a strategy, a selection process, or outcome targets, improvement work goes to whoever escalates loudest.',
++      Insight: 'Listening relies on complaints or a single survey, with little research to explain what customers experience.',
++      Design: 'Journeys are unmanaged, changes ship untested, and feedback rarely leads to fixes.',
++      Culture: 'Metrics lack owners, frontline staff escalate most issues, and employee experience is not connected to CX.',
++    },
++    development: {
++      Strategy: 'A framework exists, but teams apply it inconsistently and few initiatives carry outcome targets.',
++      Insight: 'Feedback and research happen unevenly, and findings are not yet connected to operational data.',
++      Design: 'Testing and follow-up happen, but inconsistently, and root causes are rarely fixed.',
++      Culture: 'Some metrics have owners and some teams resolve issues, but policy, tools, and separate listening programs limit progress.',
++    },
++  },
+ }
+ 
+-const GAP_MID = {
+-  Strategy: { title: "CX strategy exists but isn't driving decisions", body: "There's a document. Priorities still shift and ownership is unclear. Without accountability and funding attached, a strategy is just a starting point." },
+-  Insight: { title: 'Feedback is collected but not converted', body: 'Data comes in through surveys and support channels, then pools in silos. The gap between what the organization knows and what it acts on is where value leaks.' },
+-  Design: { title: 'Improvement is project-based, not systematic', body: "Journeys were mapped once and fixes happen when escalations force them. Without owners and a repeatable process, gains don't stick and don't spread." },
+-  Culture: { title: 'Measurement without consequence', body: 'Scores are reported and nothing changes because of them. Until metrics connect to owners, targets, and decisions, the culture treats CX as reporting, not responsibility.' },
+-}
++// Every dimension at 3.5 or higher: v2 rule 7 still names the lowest one as the
++// focus area (Beth, Dec 2026). The next step for that dimension follows as normal.
++const lowestButStrong = (key, score) =>
++  `${key2label(key)} is your lowest score at ${score.toFixed(1)}, and it is still a strength. At this level the focus area is less about fixing a gap and more about where the next gain is. Organizations that move from here treat their lowest dimension as the one to scale, not the one to repair.`
+ 
+-const FALLBACK_FINDING = {
+-  title: 'Solid across the board',
+-  body: 'Your scores are consistent across all four dimensions. The focus now is on moving from good to excellent in the areas that will have the most compounding effect.',
++const FINDING_TITLE = { strength: 'Strength', foundational: 'Foundational gap', development: 'Development gap', lowest: 'Lowest-scoring dimension' }
++
++/** Dimensions with a score, ordered by score; ties keep Strategy, Insight, Design, Culture order. */
++function rankedDims(sectionAverages, dir) {
++  return sectionOrder
++    .map((key, i) => ({ key, i, score: sectionAverages[key] }))
++    .filter(e => typeof e.score === 'number')
++    .sort((a, b) => (dir === 'desc' ? b.score - a.score : a.score - b.score) || a.i - b.i)
+ }
+ 
+-export function buildCxFindings(sectionAverages) {
+-  const entries = sectionOrder.map(key => ({ key, score: sectionAverages[key] || 0 }))
++export function buildCxFindings(sectionAverages, role = 'exec') {
++  const copy = FINDINGS_COPY[role] || FINDINGS_COPY.exec
++  const asc = rankedDims(sectionAverages, 'asc')
++  const lowest = asc[0]
++
++  const focus = asc.filter(e => e.score < 3.5).slice(0, 2)
++  if (lowest && !focus.some(e => e.key === lowest.key)) focus.unshift(lowest)
+ 
+-  const strengths = entries
+-    .filter(e => e.score >= 3.5)
+-    .sort((a, b) => b.score - a.score)
++  const strengths = rankedDims(sectionAverages, 'desc')
++    .filter(e => e.score >= 3.5 && !focus.some(f => f.key === e.key))
+     .slice(0, 2)
+-    .map(e => ({ section: key2label(e.key), ...STRENGTH_MSG[e.key] }))
++    .map(e => ({ key: e.key, section: key2label(e.key), kind: 'strength', title: FINDING_TITLE.strength, body: copy.strength[e.key] }))
+ 
+-  const gaps = entries
+-    .filter(e => e.score > 0 && e.score < 3.0)
+-    .sort((a, b) => a.score - b.score)
+-    .slice(0, 3)
+-    .map(e => ({ section: key2label(e.key), ...(e.score < 2.0 ? GAP_VLOW[e.key] : GAP_MID[e.key]) }))
++  const gaps = focus.map(e => {
++    const kind = e.score < 2.0 ? 'foundational' : e.score < 3.5 ? 'development' : 'lowest'
++    const body = kind === 'lowest' ? lowestButStrong(e.key, e.score) : copy[kind][e.key]
++    return { key: e.key, section: key2label(e.key), kind, title: FINDING_TITLE[kind], body }
++  })
+ 
+-  return { strengths, gaps, fallback: !strengths.length && !gaps.length ? FALLBACK_FINDING : null }
++  // v2 always names a focus area, so the old "solid across the board" fallback is gone.
++  return { strengths, gaps, fallback: null }
+ }
+ 
+-// ── Next step, keyed to the weakest dimension (spec §6) ─────────────────────
++/**
++ * One reading per dimension, in the fixed order Strategy, Insight, Design,
++ * Culture, for the report's dimension-by-dimension findings. Focus areas reuse
++ * the gap wording from buildCxFindings; every other dimension takes the copy
++ * for its score band (3.5+ strength, 2.0-3.4 development, under 2.0 foundational).
++ * Unscored dimensions (too few answers) come back with scored: false.
++ */
++export function cxDimensionReads(sectionAverages = {}, role = 'exec') {
++  const copy = FINDINGS_COPY[role] || FINDINGS_COPY.exec
++  const { gaps } = buildCxFindings(sectionAverages, role)
++  return sectionOrder.map(key => {
++    const score = sectionAverages[key]
++    const label = key2label(key)
++    if (typeof score !== 'number') return { key, label, scored: false, focus: false, title: CX_SCREEN_COPY.notEnoughAnswers, body: '' }
++    const gap = gaps.find(g => g.key === key)
++    if (gap) return { key, label, score, scored: true, focus: true, kind: gap.kind, title: gap.title, body: gap.body }
++    const kind = score >= 3.5 ? 'strength' : score < 2.0 ? 'foundational' : 'development'
++    return { key, label, score, scored: true, focus: false, kind, title: FINDING_TITLE[kind], body: copy[kind][key] }
++  })
++}
++
++/** Opening line for the dimension-by-dimension findings: names the focus areas, lowest first. */
++export function cxDimensionReadsIntro(reads = []) {
++  const focus = reads.filter(d => d.focus).sort((a, b) => a.score - b.score).map(d => d.label)
++  const others = reads.filter(d => d.scored && !d.focus).length
++  const names = focus.length > 1 ? `${focus.slice(0, -1).join(', ')} and ${focus[focus.length - 1]}` : focus[0]
++  const NUM = { 1: 'one', 2: 'two', 3: 'three' }
++  const lead = `${names} ${focus.length > 1 ? 'are your focus areas' : 'is your focus area'}, where effort will move the overall result most.`
++  const rest = others ? ` The other ${others === 1 ? 'dimension is' : `${NUM[others] || others} dimensions are`} read here for context.` : ''
++  return focus.length ? lead + rest : ''
++}
++
++// ── Next step, keyed to the lowest dimension after the tie rule (v2 §6) ─────
++// No call to action to Radiant services in `text` (owner decision 11).
+ 
+ const NEXT_STEP = {
+-  Strategy: { chat: 'Align our leadership on three CX outcomes', text: "Get the right people aligned before the next investment decision. A half-day session to define three specific experience outcomes, with owners and timelines attached, removes more friction than months of planning documents. That's the starting point." },
+-  Insight: { chat: 'Run a 60-day CX listening audit', text: 'Run a 60-day listening audit before the next initiative. Map every channel where customer signal arrives, who sees it, and what it changed in the last year. The output is an insight inventory that shows exactly where understanding leaks, and what to build first.' },
+-  Design: { chat: 'Help us manage one priority customer journey end to end', text: 'Pick one high-volume journey and manage it properly: a named owner, a current map, a prioritized backlog, and a closed feedback loop. One well-run journey builds the playbook, and the internal case, for everything after it.' },
+-  Culture: { chat: 'Connect our CX metrics to owners and targets', text: "Connect one experience metric to one owner with one target before the next reporting cycle. Then diagnose why scores haven't driven action. It's usually one of three things: no ownership, no consequence, or no frontline authority. Fix the one that applies and the rest accelerates." },
++  Strategy: { chat: 'Align our leadership on three CX outcomes', text: 'Align leaders on three CX outcomes. Hold a half-day working session to name three specific experience outcomes, each with an owner, a measure, and a timeline.' },
++  Insight: { chat: 'Run a 60-day CX listening audit', text: 'Run a 60-day listening audit. Map every channel where customer signal arrives, who sees it, and what it changed in the last year.' },
++  Design: { chat: 'Help us manage one priority customer journey end to end', text: 'Manage one high-volume journey end to end, with a named owner, a current map, a prioritized backlog, and a closed feedback loop.' },
++  Culture: { chat: 'Connect our CX metrics to owners and targets', text: "Connect one CX metric to one owner and one target before the next reporting cycle, then diagnose why scores haven't driven action." },
+ }
+ 
++/** Lowest-scoring dimension with a score; ties resolve Strategy, Insight, Design, Culture. */
+ export function weakestSection(sectionAverages = {}) {
+-  let weakest = sectionOrder[0]
+-  let min = Infinity
+-  for (const key of sectionOrder) {
+-    const s = sectionAverages[key] || 0
+-    if (s < min) { min = s; weakest = key }
+-  }
+-  return { key: weakest, score: min === Infinity ? 0 : min }
++  const lowest = rankedDims(sectionAverages, 'asc')[0]
++  return lowest ? { key: lowest.key, score: lowest.score } : { key: sectionOrder[0], score: 0 }
+ }
+ 
+ export function recommendCxNextStep(sectionAverages) {
+@@ -505,8 +727,9 @@ export const sampleProfile = {
+ }
+ 
+ export const sampleAnswers = {
+-  Q1: 4, Q2E: 3, Q3E: 3, // Strategy 3.3
+-  Q4: 4, Q5E: 4, Q6E: 3, // Insight 3.7
+-  Q7: 3, Q8E: 3, Q9E: 2, // Design 2.7
+-  Q10: 2, Q11E: 2, Q12E: 1, // Culture 1.7
++  S1: 4, S2E: 3, S3E: 3, // Strategy 3.3
++  I1: 4, I2E: 4, I3: 3, // Insight 3.7
++  D1: 3, D2E: 3, D3E: 2, // Design 2.7
++  C1: 2, C2E: 2, C3: 1, // Culture 1.7
++  R1: 3, // Results Check: "Results match your stage"
+ }
+diff --git a/outputs/ai-landing-v1/src/data/cxReportEditorial.js b/outputs/ai-landing-v1/src/data/cxReportEditorial.js
+index ffc3536..d7795ed 100644
+--- a/outputs/ai-landing-v1/src/data/cxReportEditorial.js
++++ b/outputs/ai-landing-v1/src/data/cxReportEditorial.js
+@@ -10,7 +10,7 @@
+  * is marked DRAFT below for content review.
+  */
+ 
+-import { sectionMeta } from './cxAssessment.js'
++import { sectionMeta, weakestSection, TOTAL_STAGES } from './cxAssessment.js'
+ 
+ const label = (key) => sectionMeta[key]?.label || key
+ const lc = (s = '') => s.charAt(0).toLowerCase() + s.slice(1)
+@@ -31,8 +31,8 @@ export const cxRadiantRead = {
+ }
+ 
+ // ── What CX Leaders Do, keyed by the respondent's CURRENT stage (1–5) ───────
+-// Each entry describes what organizations at the NEXT stage do. `benchmark` is
+-// an optional non-numeric callout; only Stage 3 has sourced copy.
++// Each entry describes what organizations at the NEXT stage do. The results
++// screen and reports now show only the top stage (CX_EMBEDDED_CONTENT below).
+ 
+ export const CX_LEADER_CONTENT = {
+   // DRAFT
+@@ -63,10 +63,6 @@ export const CX_LEADER_CONTENT = {
+   3: {
+     heading: 'What Anticipating organizations do to get ahead of the need',
+     context: 'Managing responds well. Anticipating predicts: insight and operational data combine to surface friction before customers report it, and improvement is prioritized by modeled impact rather than escalation volume.',
+-    benchmark: {
+-      label: 'Illustrative benchmark',
+-      body: 'Organizations that intervene on predicted friction, before the complaint forms, consistently retain more of the revenue at risk than organizations that react to complaints. The mechanism is simple: by the time a customer reports a problem, a share of their peers with the same problem have already left silently.',
+-    },
+     actions: [
+       { title: 'Let signals trigger action before complaints form', body: "Predicted churn opens proactive outreach; a forecast demand spike adjusts staffing; a detected friction pattern pauses the rollout that's causing it, before the contact-center queue proves the point." },
+       { title: 'Prioritize by modeled impact, not escalation volume', body: 'Linked experience and operational data lets them size what each friction point costs, so the improvement portfolio is an investment argument, not a volume-of-complaints argument.' },
+@@ -101,6 +97,19 @@ export const CX_LEADER_CONTENT = {
+   },
+ }
+ 
++// ── What Embedded organizations do (Beth, Dec 2026) ─────────────────────────
++// Replaces "What CX Leaders Do": describes the top stage, with no numbers and no
++// benchmark claim. Stages 1–4 see the Embedded description; Stage 5 sees the
++// "sustaining Embedded" version. Keyed by the respondent's current stage.
++
++export const CX_EMBEDDED_TITLE = 'What Embedded organizations do'
++
++export const CX_EMBEDDED_CONTENT = Object.fromEntries(
++  Array.from({ length: TOTAL_STAGES }, (_, i) => i + 1).map(i => [i, i >= TOTAL_STAGES
++    ? CX_LEADER_CONTENT[TOTAL_STAGES]
++    : { ...CX_LEADER_CONTENT[TOTAL_STAGES - 1], chatQuery: 'Help us build toward an embedded, customer-first operating model' }]),
++)
++
+ // ── Recommended sequence: three moves keyed to the weakest dimension ────────
+ 
+ const SEQUENCE = {
+@@ -176,12 +185,8 @@ export const CX_SIXTY_DAY_PLAN = {
+  * @returns {{ weakest: string, weakestLabel: string, steps: {title, why}[], sprint: {name, rows} }}
+  */
+ export function cxSuggestedNextSteps({ sectionAverages = {} } = {}) {
+-  let weakest = 'Strategy'
+-  let min = Infinity
+-  for (const key of ['Strategy', 'Insight', 'Design', 'Culture']) {
+-    const s = sectionAverages[key] || 0
+-    if (s < min) { min = s; weakest = key }
+-  }
++  // Same lowest-dimension rule as the next step (skips "Not enough answers", v2 tie order)
++  const weakest = weakestSection(sectionAverages).key
+   return {
+     weakest,
+     weakestLabel: label(weakest),
+@@ -230,9 +235,10 @@ export function cxConclusionClosing({ stageIndex = 1, lowKey = 'Strategy', lowSc
+ 
+ /** The single-line conclusion. */
+ export function cxInOneLine({ stageIndex, groupLabel, lowKey, firstStep }) {
+-  const band = groupLabel === 'CX Leaders' ? 'in or near the CX Leaders group' : `in the ${groupLabel} group`
++  // groupLabel is null while comparison content is off (CX_BENCHMARKS_ENABLED)
++  const band = !groupLabel ? '' : groupLabel === 'CX Leaders' ? ' in or near the CX Leaders group' : ` in the ${groupLabel} group`
+   const verb = stageIndex >= 5 ? 'Sustaining this stage' : 'The next stage'
+-  return `You are a Stage ${stageIndex} organization ${band}. ${verb} is earned through ${label(lowKey)}, and the first move is to ${lc(firstStep || 'run a focused readiness review')}.`
++  return `You are a Stage ${stageIndex} organization${band}. ${verb} is earned through ${label(lowKey)}, and the first move is to ${lc(firstStep || 'run a focused readiness review')}.`
+ }
+ 
+ // ── Methodology table rows (sample §07) ─────────────────────────────────────
+diff --git a/outputs/ai-landing-v1/src/pages/Chat.jsx b/outputs/ai-landing-v1/src/pages/Chat.jsx
+index 6e8b1c4..24ab60a 100644
+--- a/outputs/ai-landing-v1/src/pages/Chat.jsx
++++ b/outputs/ai-landing-v1/src/pages/Chat.jsx
+@@ -238,7 +238,9 @@ export default function Chat() {
+       setMessages((prev) => [...prev,
+         { role: 'user', content: q.trim() },
+         { role: 'assistant', id: 'assess-hint', cards: [], followUp: [],
+-          message: `Please reply with a number (${question.options.map(o => o.score).join('/')}), the answer text, or tap an option above.` },
++          message: question.hideScores
++            ? "Please reply with the answer text, or tap an option above. If you're not sure, choose Don't know."
++            : `Please reply with a number (${question.options.map(o => o.score).join('/')}), the answer text, or tap an option above.` },
+       ])
+       setInput('')
+       return
+diff --git a/outputs/ai-landing-v1/src/pages/CxAssessment.jsx b/outputs/ai-landing-v1/src/pages/CxAssessment.jsx
+index a2528da..aff0a12 100644
+--- a/outputs/ai-landing-v1/src/pages/CxAssessment.jsx
++++ b/outputs/ai-landing-v1/src/pages/CxAssessment.jsx
+@@ -9,7 +9,7 @@ import { ACCENTS } from '../theme/tokens'
+ import ProfileForm from '../components/assessment/ProfileForm'
+ import QuestionRunner from '../components/assessment/QuestionRunner'
+ import AssessmentResults from '../components/assessment/AssessmentResults'
+-import { roles, departments, getCxQuestions, sectionMeta, sampleProfile, sampleAnswers } from '../data/cxAssessment.js'
++import { roles, departments, getCxQuestions, migrateCxProgress, sectionMeta, sampleProfile, sampleAnswers, CX_SCREEN_COPY } from '../data/cxAssessment.js'
+ 
+ const ACCENT = ACCENTS.cx
+ 
+@@ -19,7 +19,7 @@ export default function CxAssessment() {
+ 
+   // Progress is saved while answering, so "Save and exit" resumes at the same question.
+   const { step, setStep, profile, setProfile, answers, setAnswers, qIndex, setQIndex, resumed, setResumed, startOver } =
+-    useAssessmentProgress('cx', isSample ? { profile: sampleProfile, answers: sampleAnswers } : null)
++    useAssessmentProgress('cx', isSample ? { profile: sampleProfile, answers: sampleAnswers } : null, migrateCxProgress)
+   usePageTitle('CX Maturity Assessment | Radiant AI')
+ 
+   useEffect(() => { window.scrollTo(0, 0) }, [step])
+@@ -72,13 +72,19 @@ export default function CxAssessment() {
+               onAnswer={(id, score) => setAnswers(prev => ({ ...prev, [id]: score }))}
+               onComplete={() => setStep('results')}
+               onBackToStart={() => setStep('profile')}
+-              scaleHint="1 = least mature · 5 = most mature"
++              scaleHint={CX_SCREEN_COPY.questionHint}
+             />
+           )}
+ 
+           {step === 'results' && profile && (
+             <div className="space-y-5">
+-              <AssessmentResults kind="cx" profile={profile} answers={answers} />
++              <AssessmentResults kind="cx" profile={profile} answers={answers}
++                onReviewAnswers={() => {
++                  // Reopen at the first question answered "Don't know" (or not answered)
++                  const first = questions.findIndex(q => q.scored !== false && typeof answers[q.id] !== 'number')
++                  setQIndex(Math.max(first, 0))
++                  setStep('questions')
++                }} />
+               <div className="flex justify-center pt-2 no-print">
+                 <button onClick={reset} className="flex items-center gap-2 text-text-muted hover:text-ink transition-colors text-sm font-display font-semibold">
+                   <RotateCcw size={14} /> Retake the assessment
+diff --git a/outputs/ai-landing-v1/src/utils/assessmentProgress.js b/outputs/ai-landing-v1/src/utils/assessmentProgress.js
+index e940357..e2e9dd3 100644
+--- a/outputs/ai-landing-v1/src/utils/assessmentProgress.js
++++ b/outputs/ai-landing-v1/src/utils/assessmentProgress.js
+@@ -7,12 +7,18 @@ import { useState, useEffect } from 'react'
+  * screens. Storage can be unavailable (private mode, blocked site data), so
+  * every access is guarded and the flow works without it.
+  */
+-const keyFor = (kind) => `radiant-assessment-progress-${kind}`
++// Bump a kind's version only when saved progress can't be carried forward
++// (CX v2 renamed every item). Smaller ID changes go through the page's
++// `migrate` function instead, so people keep their place.
++const VERSION = { cx: 'v2' }
++const keyFor = (kind) => `radiant-assessment-progress-${kind}${VERSION[kind] ? `-${VERSION[kind]}` : ''}`
+ 
+-function read(kind) {
++function read(kind, migrate) {
+   try {
+     const raw = window.localStorage.getItem(keyFor(kind))
+-    const data = raw ? JSON.parse(raw) : null
++    let data = raw ? JSON.parse(raw) : null
++    if (!(data && data.step === 'questions' && data.profile)) return null
++    if (migrate) data = migrate(data)
+     return data && data.step === 'questions' && data.profile ? data : null
+   } catch { return null }
+ }
+@@ -23,9 +29,9 @@ function clear(kind) {
+   try { window.localStorage.removeItem(keyFor(kind)) } catch { /* storage unavailable */ }
+ }
+ 
+-export function useAssessmentProgress(kind, sample) {
++export function useAssessmentProgress(kind, sample, migrate) {
+   // Read once on mount; a sample view never touches saved progress.
+-  const [saved] = useState(() => (sample ? null : read(kind)))
++  const [saved] = useState(() => (sample ? null : read(kind, migrate)))
+ 
+   const [step, setStep] = useState(sample ? 'results' : saved ? 'questions' : 'profile')
+   const [profile, setProfile] = useState(sample ? sample.profile : saved?.profile || null)
+diff --git a/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx b/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
+index ad523e1..8b0cec9 100644
+--- a/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
++++ b/outputs/ai-landing-v1/src/utils/cxReportPdf.jsx
+@@ -1,10 +1,10 @@
+ import { pdf, Document, Page, Text, View, Image, Link, Svg, Line, Ellipse, Circle } from '@react-pdf/renderer'
+ import {
+-  getCxQuestions, scoreCx, buildCxFindings, recommendCxNextStep, cxPositioningRead,
+-  sections, scoreBarStyle, roles, STAGE_LADDER, TOTAL_STAGES,
++  getCxQuestions, scoreCx, cxDimensionReads, cxDimensionReadsIntro, recommendCxNextStep, cxPositioningRead,
++  sections, scoreBarStyle, roles, STAGE_LADDER, TOTAL_STAGES, CX_BENCHMARKS_ENABLED, CX_SCREEN_COPY,
+ } from '../data/cxAssessment.js'
+ import {
+-  cxRadiantRead, CX_LEADER_CONTENT, cxSuggestedNextSteps, cxTiltSentence, CX_PATH_BODY,
++  cxRadiantRead, CX_EMBEDDED_CONTENT, CX_EMBEDDED_TITLE, cxSuggestedNextSteps, cxTiltSentence, CX_PATH_BODY,
+   cxConclusionClosing, cxInOneLine, CX_DIMENSION_DEFINITIONS,
+ } from '../data/cxReportEditorial.js'
+ import { scoreSpreadSummary, balancedHeadline, topVsLowRead, conclusionComparison } from '../data/reportEditorial.js'
+@@ -22,7 +22,23 @@ import { RADIANT_LOGO_DARK } from './radiantLogo.js'
+ 
+ const DIM_ICON = { Strategy: 'scale', Insight: 'magnifying_glass', Design: 'cycle_arrows', Culture: 'person_heart' }
+ const roleLabel = (key) => roles.find(r => r.key === key)?.name || 'Executive'
+-const NWORD = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four' }
++
++/** One dimension in "What We See": name, score, reading label, focus flag, paragraph. */
++function DimensionRead({ d, first = false }) {
++  return (
++    <View>
++      {!first && <View style={st.sectionRule} />}
++      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
++        <Icon name={DIM_ICON[d.key]} style={st.barIcon} />
++        <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 11.5, color: C.ink, flex: 1 }}>{clean(d.label)}</T>
++        <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 9.5, color: d.focus ? C.coral : C.muted }}>
++          {d.scored ? `${d.score.toFixed(1)} / 5   ·   ${d.title}${d.focus ? '   ·   Focus area' : ''}` : d.title}
++        </T>
++      </View>
++      <P>{d.scored ? d.body : 'Too few of this dimension\'s questions were answered to give a reading. Answering at least two of its three questions on a retake will add it.'}</P>
++    </View>
++  )
++}
+ 
+ /* ── charts ───────────────────────────────────────────────────────────────── */
+ function Ladder({ stageIndex }) {
+@@ -85,7 +101,7 @@ function Quadrant({ execPct, stratPct }) {
+ function ReportDoc({ profile, answers }) {
+   const scored = scoreCx(answers, getCxQuestions(profile.role))
+   const { stage, sectionAverages = {} } = scored
+-  const findings = buildCxFindings(sectionAverages)
++  const dimReads = cxDimensionReads(sectionAverages, profile.role)
+   const nextStep = recommendCxNextStep(sectionAverages)
+   const suggested = cxSuggestedNextSteps({ sectionAverages })
+   const pos = cxPositioningRead({ sectionAverages, stageIndex: stage.index })
+@@ -95,47 +111,39 @@ function ReportDoc({ profile, answers }) {
+   const fullName = titleCase(profile.fullName || '')
+   const companyName = titleCase(profile.companyName || '')
+   const who = companyName || (fullName ? `${fullName}'s organization` : 'Your organization')
+-  const dims = sections.map(s => ({ key: s.key, label: s.label, v: sectionAverages[s.key] || 0 }))
+-  const ranked = [...dims].sort((a, b) => b.v - a.v)
++  const dims = sections.map(s => ({ key: s.key, label: s.label, v: sectionAverages[s.key] || 0, scored: typeof sectionAverages[s.key] === 'number' }))
++  // Dimensions without enough answers (null) are left out of the ranking
++  const ranked = dims.filter(d => d.scored).sort((a, b) => b.v - a.v)
+   const topDim = ranked[0], lowDim = ranked[ranked.length - 1]
+   const minV = lowDim.v, maxV = topDim.v
+   const balanced = (maxV - minV) <= 0.8
+   const finalStage = stage.index >= TOTAL_STAGES
+   const nextStageIdx = Math.min(stage.index + 1, TOTAL_STAGES)
+-  const bandPhrase = pos.group === 'leaders' ? 'in or near the CX Leaders group' : `in the ${pos.groupLabel} group`
++  // Comparison groups (Early Movers / Progressing / CX Leaders) only with benchmark data
++  const bench = CX_BENCHMARKS_ENABLED
++  const bandPhrase = !bench ? '' : pos.group === 'leaders' ? ', in or near the CX Leaders group' : `, in the ${pos.groupLabel} group`
+   const firstStep = suggested.steps[0]?.title
+ 
+   const metaBits = [profile.sector, profile.orgSize ? `${profile.orgSize} employees` : null, profile.department,
+     profile.role ? `${roleLabel(profile.role)} Track` : null].filter(Boolean).join('  ·  ')
+   const preparedFor = [fullName, companyName].filter(Boolean).join('  ·  ')
+ 
+-  const leaders = CX_LEADER_CONTENT[stage.index] || CX_LEADER_CONTENT[TOTAL_STAGES]
+-  const strengths = findings.strengths || []
+-  const gaps = findings.gaps || []
+-  const considerations = gaps.length
+-    ? gaps.slice(0, 2).map(g => ({ title: `${g.section}: ${g.title}`, body: g.body }))
+-    : [{ title: 'Insight volume without conversion', body: 'As listening expands, unactioned feedback accumulates its own cost. Customers who report an issue twice and see nothing change disengage faster than customers who were never asked. Collection outpacing response is a liability, not a neutral state.' }]
+-  const consIntro = strengths.length
+-    ? `A rigorous diagnostic pairs every strength with a corresponding risk. ${considerations.length === 1
+-      ? `One consideration is particularly relevant for organizations at Stage ${stage.index} and is worth tracking deliberately:`
+-      : `${NWORD[considerations.length] || considerations.length} considerations are typical for organizations at Stage ${stage.index} and worth tracking deliberately:`}`
+-    : (considerations.length === 1
+-      ? 'One priority area requires focused attention.'
+-      : `The assessment identifies the following ${(NWORD[considerations.length] || considerations.length).toLowerCase()} priority areas for focused attention:`)
+-  const leadingHeading = strengths.length > 1 ? 'Strengths' : strengths.length === 1 ? 'Strength' : 'Leading area'
++  const leaders = CX_EMBEDDED_CONTENT[stage.index] || CX_EMBEDDED_CONTENT[TOTAL_STAGES]
++  const readsIntro = cxDimensionReadsIntro(dimReads)
+   const stepList = suggested.steps.map((s, i) => `${i + 1}) ${lc(s.title)}`).join(', ')
+ 
+   const toc = [
+-    ['01', 'Executive Summary & Recommendations', 'exec'],
+-    ['02', 'About This Assessment & Scores by Dimension', 'about'],
+-    ['03', 'Competitive Positioning', 'positioning'],
+-    ['04', 'What We See', 'see'],
+-    ['05', "Your Recommended Next Step & Radiant's Read", 'next'],
+-    ['06', 'What CX Leaders Do', 'leaders'],
+-    ['07', 'Your Next Move & Assessment Methodology', 'move'],
+-    ['08', 'Conclusion', 'conclusion'],
+-    ['09', 'Get in Touch', 'touch'],
+-  ]
++    ['Executive Summary & Recommendations', 'exec'],
++    ['About This Assessment & Scores by Dimension', 'about'],
++    bench && ['Competitive Positioning', 'positioning'],
++    ['What We See', 'see'],
++    ["Your Recommended Next Step & Radiant's Read", 'next'],
++    ['What Embedded Organizations Do', 'leaders'],
++    ['Your Next Move & Assessment Methodology', 'move'],
++    ['Conclusion', 'conclusion'],
++    ['Get in Touch', 'touch'],
++  ].filter(Boolean).map(([title, id], i) => [String(i + 1).padStart(2, '0'), title, id])
++  const num = (id) => toc.find(t => t[2] === id)?.[0]
+ 
+   return (
+     <Document>
+@@ -181,13 +189,13 @@ function ReportDoc({ profile, answers }) {
+ 
+         {/* 01 EXECUTIVE SUMMARY */}
+         <Section id="exec" first minRoom={140}>
+-          <NumberedTitle num="01">Executive Summary & Recommendations</NumberedTitle>
++          <NumberedTitle num={num('exec')}>Executive Summary & Recommendations</NumberedTitle>
+           <Callout label="Bottom Line"
+-            body={`${who} scores as Stage ${stage.index}, ${stage.name}, ${bandPhrase} (Execution Readiness ${pos.execPct}/100, Strategic Maturity ${pos.stratPct}/100). ${cxTiltSentence(pos)} The single highest-leverage next step is to ${lc(firstStep || 'run a focused readiness review')}, because ${lowDim.label} is the dimension most likely to gate progress${finalStage ? ' from here' : ` toward Stage ${nextStageIdx}`}.`} />
++            body={`${who} scores as Stage ${stage.index}, ${stage.name}${bandPhrase}${bench ? ` (Execution Readiness ${pos.execPct}/100, Strategic Maturity ${pos.stratPct}/100)` : ''}. ${cxTiltSentence(pos)} The single highest-leverage next step is to ${lc(firstStep || 'run a focused readiness review')}, because ${lowDim.label} is the dimension most likely to gate progress${finalStage ? ' from here' : ` toward Stage ${nextStageIdx}`}.`} />
+           <SubHead>Key takeaways</SubHead>
+           <NumberCard n={1} title={balanced ? balancedHeadline(minV, maxV) : 'A profile with clear leaders and laggards'}
+             body={balanced
+-              ? scoreSpreadSummary(dims)
++              ? scoreSpreadSummary(ranked)
+               : `${topDim.label} leads at ${maxV.toFixed(1)} while ${lowDim.label} trails at ${minV.toFixed(1)} of 5. The spread is where focused effort pays off fastest.`} />
+           <NumberCard n={2} title={`${topDim.label} leads, ${lowDim.label} is the priority`}
+             body={topVsLowRead({ topLabel: topDim.label, topScore: maxV, lowLabel: lowDim.label, lowScore: minV })} />
+@@ -200,7 +208,7 @@ function ReportDoc({ profile, answers }) {
+ 
+         {/* 02 ABOUT + SCORES */}
+         <Section id="about" minRoom={130}>
+-          <NumberedTitle num="02">About This Assessment</NumberedTitle>
++          <NumberedTitle num={num('about')}>About This Assessment</NumberedTitle>
+           <P>This executive briefing presents the findings, scores, and recommendation from your CX Maturity Assessment responses, with supporting exhibits matched to the web assessment and a methodology section.</P>
+           <View style={st.infoRow}>
+             {[
+@@ -223,49 +231,48 @@ function ReportDoc({ profile, answers }) {
+                 <View style={st.barRow}>
+                   <Icon name={DIM_ICON[d.key]} style={st.barIcon} />
+                   <Text style={st.barLabel}>{clean(d.label)}</Text>
+-                  <Text style={st.barVal}>{`${d.v ? d.v.toFixed(1) : '--'} / 5   ·   ${scoreBarStyle(d.v).label}`}</Text>
++                  <Text style={st.barVal}>{d.scored ? `${d.v.toFixed(1)} / 5   ·   ${scoreBarStyle(d.v).label}` : CX_SCREEN_COPY.notEnoughAnswers}</Text>
+                 </View>
+-                <View style={st.barTrack}><View style={[st.barFill, { width: `${Math.max(4, (d.v / 5) * 100)}%` }]} /></View>
++                <View style={st.barTrack}><View style={[st.barFill, { width: d.scored ? `${Math.max(4, (d.v / 5) * 100)}%` : 0 }]} /></View>
+               </View>
+             ))}
+             <Text style={[st.exhibit, { marginTop: 4 }]}>EXHIBIT 2, DIMENSION SCORECARD</Text>
+           </View>
+         </Section>
+ 
+-        {/* 03 COMPETITIVE POSITIONING */}
+-        <Section id="positioning" keepTogether>
+-          <NumberedTitle num="03">Where you sit relative to CX Leaders</NumberedTitle>
++        {/* COMPETITIVE POSITIONING: only once benchmark data exists */}
++        {bench && <Section id="positioning" keepTogether>
++          <NumberedTitle num={num('positioning')}>Where you sit relative to CX Leaders</NumberedTitle>
+           <P style={{ fontSize: 10 }}>{`Reading the shape: Strategic Maturity scores ${pos.stratPct}/100 and Execution Readiness ${pos.execPct}/100. ${topDim.label} leads at ${maxV.toFixed(1)}, while ${lowDim.label} at ${minV.toFixed(1)} is the lever most likely to gate further gains.`}</P>
+           <Quadrant execPct={pos.execPct} stratPct={pos.stratPct} />
+           <Text style={st.exhibit}>EXHIBIT 3, EXECUTION READINESS VERSUS STRATEGIC MATURITY</Text>
+-        </Section>
++        </Section>}
+ 
+         {/* 04 WHAT WE SEE */}
+         <Section id="see" minRoom={130}>
++          {/* Title, heading, intro and the first dimension move as one block, so the heading never sits alone at a page foot */}
+           <View wrap={false}>
+-          <NumberedTitle num="04">What We See</NumberedTitle>
+-          <View style={st.statRow}>
++          <NumberedTitle num={num('see')}>What We See</NumberedTitle>
++          {bench && <View style={st.statRow}>
+             <View style={st.statCard}><View style={st.statTextWrap}><T style={st.statK}>EXECUTION READINESS</T><T style={st.statV}>{`${pos.execPct} / 100`}</T></View><Icon name="gear" style={st.statIcon} /></View>
+             <View style={st.statCard}><View style={st.statTextWrap}><T style={st.statK}>STRATEGIC MATURITY</T><T style={st.statV}>{`${pos.stratPct} / 100`}</T></View><Icon name="bar_chart" style={st.statIcon} /></View>
+-          </View>
+-          <View style={{ marginTop: SP.md }}>
++          </View>}
++          {bench && <View style={{ marginTop: SP.md }}>
+             <Callout label={`${pos.groupLabel} · ${pos.stageRange}`} body={pos.meansText} />
++          </View>}
++          <TitleBlock eyebrow="Findings" mb={SP.md}>Dimension by dimension</TitleBlock>
++          {readsIntro ? <P>{readsIntro}</P> : null}
++          {dimReads.slice(0, 1).map(d => <DimensionRead key={d.key} d={d} first />)}
+           </View>
+-          </View>
+-          <TitleBlock eyebrow="Findings" mb={SP.md}>{leadingHeading}</TitleBlock>
+-          {strengths.length
+-            ? strengths.map((f, i) => (<View key={i}><SubHead first={i === 0}>{`${f.section}: ${f.title}`}</SubHead><P>{f.body}</P></View>))
+-            : (<View><SubHead first>{`${topDim.label}: your leading dimension`}</SubHead><P>{`At ${maxV.toFixed(1)} out of 5, ${topDim.label} is your highest-scoring dimension and provides the strongest current base for the roadmap.`}</P></View>)}
+-          <View style={st.sectionRule} />
+-          <SubHead first>Considerations to watch</SubHead>
+-          <P>{consIntro}</P>
+-          {considerations.map((c, i) => <NumberCard key={i} icon={pickIcon(c.title)} title={c.title} body={c.body} />)}
++          {dimReads.slice(1).map(d => (
++            <View key={d.key} wrap={false}><DimensionRead d={d} /></View>
++          ))}
+         </Section>
+ 
+         {/* 05 NEXT STEP + RADIANT'S READ */}
+         <Section id="next" minRoom={120}>
+           <View wrap={false}>
+-            <NumberedTitle num="05">Your Recommended Next Step</NumberedTitle>
++            <NumberedTitle num={num('next')}>Your Recommended Next Step</NumberedTitle>
+             <Callout label={`Priority: ${nextStep.section}`} accent={C.coral} tint="#fbefeb" labelColor={C.coral} body={nextStep.text} />
+           </View>
+           <TableBlock title={`Illustrative 60-day breakdown: the ${suggested.sprint.name}`}
+@@ -277,21 +284,20 @@ function ReportDoc({ profile, answers }) {
+           </View>
+         </Section>
+ 
+-        {/* 06 WHAT CX LEADERS DO */}
++        {/* WHAT EMBEDDED ORGANIZATIONS DO (top stage, no benchmark) */}
+         <Section id="leaders" minRoom={140}>
+           <View wrap={false}>
+-            <NumberedTitle num="06">What CX Leaders Do</NumberedTitle>
++            <NumberedTitle num={num('leaders')}>{CX_EMBEDDED_TITLE}</NumberedTitle>
+             <T style={[st.h3, { marginBottom: SP.sm }]}>{leaders.heading}</T>
+             <P>{leaders.context}</P>
+           </View>
+-          {leaders.benchmark ? <Callout label={leaders.benchmark.label} body={leaders.benchmark.body} /> : null}
+           {leaders.actions.map((a, i) => <NumberCard key={i} icon={pickIcon(a.title)} title={a.title} body={a.body} />)}
+         </Section>
+ 
+         {/* 07 NEXT MOVE + METHODOLOGY */}
+         <Section id="move" minRoom={150}>
+           <View wrap={false}>
+-          <NumberedTitle num="07">Your Next Move</NumberedTitle>
++          <NumberedTitle num={num('move')}>Your Next Move</NumberedTitle>
+           <View style={st.cta}>
+             <T style={st.ctaBig}>{finalStage ? 'Sustaining an embedded CX operating model?' : `Ready to move to Stage ${nextStageIdx}?`}</T>
+             <T style={[st.ctaUrl, { lineHeight: 1.5, marginTop: 4 }]}>Radiant Digital has helped organizations across the public and private sectors mature how they understand and serve their customers. A 30-minute conversation is enough to map exactly where to start.</T>
+@@ -301,7 +307,9 @@ function ReportDoc({ profile, answers }) {
+           </View>
+           <View style={{ marginTop: SP.xl }}>
+             <TitleBlock eyebrow="Methodology">Assessment Methodology</TitleBlock>
+-            <P>The assessment scores four dimensions on a 5-point scale, then rolls them into two composite indices, Execution Readiness and Strategic Maturity, which place the organization on the five-stage maturity ladder shown on the cover. Strategic Maturity averages Strategy & Leadership and Insight & Understanding; Execution Readiness averages Design & Delivery and Culture & Accountability, each expressed out of 100.</P>
++            <P>{bench
++              ? 'The assessment scores four dimensions on a 5-point scale, then rolls them into two composite indices, Execution Readiness and Strategic Maturity, which place the organization on the five-stage maturity ladder shown on the cover. Strategic Maturity averages Strategy & Leadership and Insight & Understanding; Execution Readiness averages Design & Delivery and Culture & Accountability, each expressed out of 100.'
++              : 'The assessment scores four dimensions on a 5-point scale and places the organization on the five-stage maturity ladder shown on the cover.'}</P>
+             <P>Results are directional. They reflect what your responses report, and they are not an audit, an external benchmark, or a comparison against verified data from other organizations. Because each role track answers a different question set, scores are best compared within the same track over time.</P>
+             <TableBlock title="Scoring dimensions"
+               cols={[{ header: 'Dimension', width: 170 }, { header: 'What it measures', flex: 1 }]}
+@@ -319,9 +327,11 @@ function ReportDoc({ profile, answers }) {
+ 
+         {/* 08 CONCLUSION */}
+         <Section id="conclusion" minRoom={140}>
+-          <NumberedTitle num="08">Conclusion</NumberedTitle>
+-          <Callout label="In One Line" body={cxInOneLine({ stageIndex: stage.index, groupLabel: pos.groupLabel, lowKey: lowDim.key, firstStep })} />
+-          <P>{`${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}, ${bandPhrase}. Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100, and the dimension scores range from ${minV.toFixed(1)} to ${maxV.toFixed(1)} of 5.`}</P>
++          <NumberedTitle num={num('conclusion')}>Conclusion</NumberedTitle>
++          <Callout label="In One Line" body={cxInOneLine({ stageIndex: stage.index, groupLabel: bench ? pos.groupLabel : null, lowKey: lowDim.key, firstStep })} />
++          <P>{bench
++            ? `${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}${bandPhrase}. Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100, and the dimension scores range from ${minV.toFixed(1)} to ${maxV.toFixed(1)} of 5.`
++            : `${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}. The dimension scores range from ${minV.toFixed(1)} to ${maxV.toFixed(1)} of 5.`}</P>
+           <P>{conclusionComparison({ topLabel: topDim.label, topScore: maxV, lowLabel: lowDim.label, lowScore: minV })}</P>
+           <P>{`The recommended sequence follows directly: ${stepList}. Executed in order along Radiant Digital's Assess, Train, Adopt, Scale, and Sustain model, these moves convert today's position into durable, compounding advantage.`}</P>
+           <P>{cxConclusionClosing({ stageIndex: stage.index, lowKey: lowDim.key, lowScore: minV })}</P>
+@@ -331,7 +341,7 @@ function ReportDoc({ profile, answers }) {
+         {/* Production note (spec §8): replace this card with the named CX assessment
+             owner(s), photo, title, and direct email before launch. */}
+         <Section id="touch" keepTogether>
+-          <NumberedTitle num="09">Get in Touch</NumberedTitle>
++          <NumberedTitle num={num('touch')}>Get in Touch</NumberedTitle>
+           <P>Speak directly with the Radiant Digital team behind this assessment. They can map exactly where to start and what the next stage looks like for your organization.</P>
+           <View wrap={false} style={{ alignSelf: 'center', width: 280, borderWidth: 1, borderColor: C.hair, borderRadius: 10, paddingVertical: 20, paddingHorizontal: 22, alignItems: 'center' }}>
+             <T style={st.personName}>Radiant Digital CX Practice</T>
+@@ -352,5 +362,5 @@ export async function getCxReportPdfBase64({ profile = {}, answers = {} }) {
+   let bin = ''
+   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+   const safe = (profile.companyName || profile.fullName || 'Radiant').replace(/[^a-z0-9]+/gi, '-')
+-  return { base64: btoa(bin), filename: `CX-Maturity-Assessment-Executive-${safe}.pdf` }
++  return { base64: btoa(bin), filename: `CX-Maturity-Assessment-${roleLabel(profile.role)}-${safe}.pdf` }
+ }
+diff --git a/outputs/ai-landing-v1/src/utils/emailSafeReport.js b/outputs/ai-landing-v1/src/utils/emailSafeReport.js
+index 7699290..a236392 100755
+--- a/outputs/ai-landing-v1/src/utils/emailSafeReport.js
++++ b/outputs/ai-landing-v1/src/utils/emailSafeReport.js
+@@ -27,10 +27,11 @@
+ import { positioningRead, suggestedNextSteps, conclusionComparison } from '../data/reportEditorial.js'
+ import { LEADER_CONTENT } from '../components/assessment/WhatAILeadersDo.jsx'
+ import {
+-  sections as cxSections, cxPositioningRead, recommendCxNextStep, TOTAL_STAGES,
++  sections as cxSections, cxPositioningRead, recommendCxNextStep, cxDimensionReads, cxDimensionReadsIntro, TOTAL_STAGES,
++  CX_BENCHMARKS_ENABLED, CX_SCREEN_COPY,
+ } from '../data/cxAssessment.js'
+ import {
+-  cxSuggestedNextSteps, cxRadiantRead, CX_LEADER_CONTENT, cxConclusionClosing,
++  cxSuggestedNextSteps, cxRadiantRead, CX_EMBEDDED_CONTENT, CX_EMBEDDED_TITLE, cxConclusionClosing,
+ } from '../data/cxReportEditorial.js'
+ 
+ const FONT = "Arial, Helvetica, sans-serif"
+@@ -322,7 +323,7 @@ function buildAiEmailHtml(profile, result) {
+ function buildCxEmailHtml(profile, result) {
+   if (!result?.stage) return wrapDocument({ title: 'CX Maturity Assessment', bodyHtml: '<tr><td style="padding:32px;">Report data unavailable.</td></tr>' })
+ 
+-  const { stage, sectionAverages = {}, findings = {} } = result
++  const { stage, sectionAverages = {} } = result
+   const pos = result.positioning || cxPositioningRead({ sectionAverages, stageIndex: stage.index })
+   const suggested = result.suggested || cxSuggestedNextSteps({ sectionAverages })
+   const nextStep = result.nextStep || recommendCxNextStep(sectionAverages)
+@@ -332,6 +333,17 @@ function buildCxEmailHtml(profile, result) {
+ 
+   const scoreRows = cxSections.map(s => {
+     const v = sectionAverages[s.key] || 0
++    if (typeof sectionAverages[s.key] !== 'number') {
++      // Fewer than 2 of 3 answered: greyed out, no score
++      return `
++    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
++      <tr>
++        <td style="font-family:${FONT};font-weight:bold;font-size:13px;color:${MUTED};">${s.label.replace('&', '&amp;')}</td>
++        <td align="right" style="font-family:${FONT};font-size:12px;font-weight:bold;color:${MUTED};">${CX_SCREEN_COPY.notEnoughAnswers}</td>
++      </tr>
++      <tr><td colspan="2" style="padding-top:6px;">${bar(0, MUTED)}</td></tr>
++    </table>`
++    }
+     return `
+     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
+       <tr>
+@@ -342,21 +354,28 @@ function buildCxEmailHtml(profile, result) {
+     </table>`
+   }).join('')
+ 
+-  const finding = (f, mark) => `
+-    <div style="margin-bottom:12px;">
+-      <div style="font-family:${FONT};font-size:10px;font-weight:bold;letter-spacing:0.5px;text-transform:uppercase;color:${MUTED};">${f.section}</div>
+-      <div style="font-family:${FONT};font-weight:bold;font-size:13px;color:${INK};margin:2px 0;">${mark} ${f.title}</div>
+-      <div style="font-family:${FONT};font-size:12px;color:${BODY};line-height:1.6;">${f.body}</div>
+-    </div>`
+-  const strengths = (findings.strengths || []).map(f => finding(f, '&#10003;')).join('')
+-  const gaps = (findings.gaps || []).map(f => finding(f, '&#9888;')).join('')
+-  const fallback = findings.fallback ? finding({ section: 'All dimensions', ...findings.fallback }, '&#10003;') : ''
++  // One paragraph per dimension, same reads as the PDF's "What We See"
++  const dimReads = cxDimensionReads(sectionAverages, profile?.role)
++  const dimHtml = dimReads.map((d, i) => `
++    <div style="padding:${i ? '14px' : '0'} 0 14px;${i ? `border-top:1px solid ${HAIR};` : ''}">
++      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
++        <tr>
++          <td style="font-family:${FONT};font-weight:bold;font-size:13px;color:${INK};">${d.label.replace('&', '&amp;')}</td>
++          <td align="right" style="font-family:${FONT};font-size:11px;font-weight:bold;color:${d.focus ? '#C2410C' : MUTED};">${d.scored ? `${d.score.toFixed(1)} / 5 &middot; ${d.title}${d.focus ? ' &middot; Focus area' : ''}` : d.title}</td>
++        </tr>
++      </table>
++      <div style="font-family:${FONT};font-size:12px;color:${BODY};line-height:1.6;margin-top:4px;">${d.scored ? d.body : "Too few of this dimension's questions were answered to give a reading. Answering at least two of its three questions on a retake will add it."}</div>
++    </div>`).join('')
+ 
+-  const leaders = CX_LEADER_CONTENT[stage.index] || CX_LEADER_CONTENT[TOTAL_STAGES]
+-  const ranked = cxSections.map(s => ({ label: s.label, v: sectionAverages[s.key] || 0 })).sort((a, b) => b.v - a.v)
++  const leaders = CX_EMBEDDED_CONTENT[stage.index] || CX_EMBEDDED_CONTENT[TOTAL_STAGES]
++  // Dimensions without enough answers (null) are left out of the ranking
++  const ranked = cxSections.filter(s => typeof sectionAverages[s.key] === 'number')
++    .map(s => ({ label: s.label, v: sectionAverages[s.key] })).sort((a, b) => b.v - a.v)
+   const topC = ranked[0], lowC = ranked[ranked.length - 1]
+   const who = profile?.companyName || (profile?.fullName ? `${profile.fullName}'s organization` : 'Your organization')
+-  const bandPhrase = pos.group === 'leaders' ? 'in or near the CX Leaders group' : `in the ${pos.groupLabel} group`
++  // Comparison groups only once benchmark data exists
++  const bench = CX_BENCHMARKS_ENABLED
++  const bandPhrase = !bench ? '' : pos.group === 'leaders' ? ', in or near the CX Leaders group' : `, in the ${pos.groupLabel} group`
+   const finalStage = stage.index >= TOTAL_STAGES
+   const stepList = suggested.steps.map((s, i) => `${i + 1}) ${s.title.charAt(0).toLowerCase() + s.title.slice(1)}`).join(', ')
+ 
+@@ -372,7 +391,7 @@ function buildCxEmailHtml(profile, result) {
+       innerHtml: `${pipStrip(stage.index, TOTAL_STAGES, '#91C46B')}<div style="font-family:${FONT};font-size:13px;color:${BODY};line-height:1.7;">${stage.description || ''}</div>`,
+     }),
+     sectionRow({ kicker: 'Scores by Dimension', title: 'How You Scored', innerHtml: scoreRows, alt: true }),
+-    sectionRow({
++    bench && sectionRow({
+       kicker: 'Competitive Positioning', title: 'Where You Sit Relative to CX Leaders',
+       innerHtml: `
+         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:12px;">
+@@ -388,7 +407,7 @@ function buildCxEmailHtml(profile, result) {
+         <div style="font-family:${FONT};font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;color:#5a8a32;margin-bottom:6px;">${pos.groupLabel} &middot; ${pos.stageRange}</div>
+         <div style="font-family:${FONT};font-size:13px;color:${BODY};line-height:1.7;">${pos.meansText}</div>`,
+     }),
+-    sectionRow({ kicker: 'What We See', title: 'Your Strengths &amp; Gaps', innerHtml: `${strengths}${gaps}${fallback}` }),
++    sectionRow({ kicker: 'What We See', title: 'Dimension by Dimension', innerHtml: (cxDimensionReadsIntro(dimReads) ? pgraph(cxDimensionReadsIntro(dimReads)) : '') + dimHtml }),
+     (() => {
+       const stepsHtml = suggested.steps.map((s, i) => `
+         <div style="background:${DARK};border-radius:10px;padding:16px 18px;border-left:3px solid #91C46B;margin-bottom:10px;">
+@@ -423,20 +442,19 @@ function buildCxEmailHtml(profile, result) {
+           <div style="font-family:${FONT};font-size:12px;color:${BODY};line-height:1.6;">${a.body}</div>
+         </div>`).join('')
+       return sectionRow({
+-        kicker: 'What CX Leaders Do', title: leaders.heading, alt: true,
++        kicker: CX_EMBEDDED_TITLE, title: leaders.heading, alt: true,
+         innerHtml: `
+           ${pgraph(leaders.context)}
+-          ${leaders.benchmark ? `<div style="font-family:${FONT};font-size:12px;color:#33422a;line-height:1.6;background:#f0f7ea;border:1px solid #cfe6b8;border-radius:8px;padding:12px 14px;margin-bottom:14px;"><b>${leaders.benchmark.label}.</b> ${leaders.benchmark.body}</div>` : ''}
+           ${acts}`,
+       })
+     })(),
+     sectionRow({
+       kicker: 'Conclusion', title: "Where You Stand, and What's Next",
+       innerHtml:
+-        pgraph(`${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}, ${bandPhrase}. Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100.`)
+-        + (topC.v && lowC.v ? pgraph(conclusionComparison({ topLabel: topC.label, topScore: topC.v, lowLabel: lowC.label, lowScore: lowC.v })) : '')
++        pgraph(`${who} sits at Stage ${stage.index} of ${TOTAL_STAGES}, ${stage.name}${bandPhrase}.${bench ? ` Execution Readiness scores ${pos.execPct} of 100 and Strategic Maturity ${pos.stratPct} of 100.` : ''}`)
++        + (topC?.v && lowC?.v ? pgraph(conclusionComparison({ topLabel: topC.label, topScore: topC.v, lowLabel: lowC.label, lowScore: lowC.v })) : '')
+         + pgraph(`The recommended sequence follows directly: ${stepList}. Executed in order along Radiant Digital's Assess &rarr; Train &rarr; Adopt &rarr; Scale &rarr; Sustain model, these moves convert today's position into durable, compounding advantage.`)
+-        + pgraph(cxConclusionClosing({ stageIndex: stage.index, lowKey: cxSections.find(s => s.label === lowC.label)?.key, lowScore: lowC.v })),
++        + pgraph(cxConclusionClosing({ stageIndex: stage.index, lowKey: cxSections.find(s => s.label === lowC?.label)?.key, lowScore: lowC?.v || 0 })),
+     }),
+     sectionRow({
+       kicker: 'Get in Touch', title: 'Speak With the Team Behind This Assessment', alt: true,
+@@ -452,7 +470,7 @@ function buildCxEmailHtml(profile, result) {
+       ctaHref: 'https://radiant.digital/contact',
+     }),
+     footerRow(),
+-  ].join('')
++  ].filter(Boolean).join('')
+ 
+   return wrapDocument({ title: `CX Maturity Assessment, ${profile?.fullName || 'Assessment'}`, bodyHtml: body })
+ }
